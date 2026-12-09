@@ -329,6 +329,39 @@ input:focus,textarea:focus,select:focus{outline:2px solid #e8d3b6;border-color:#
 .loan-r b{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
 .loan-r em{font-style:normal;min-width:86px;text-align:right;font-size:12px}
 .loan-f{font-size:12.5px;color:var(--ink2);margin-top:4px}
+/* v3.66–3.69: ভোটার আইডি PDF, অগ্রিম/ধার, বেতনের সময় ধারের প্রশ্ন */
+.pdf-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.kind-note{margin:-2px 0 10px;line-height:1.5}
+.pay-loanq{border:1.5px solid var(--warn);background:var(--warn-soft);border-radius:14px;padding:11px 12px 12px;margin:0 0 12px}
+.pay-loanq.done{border-color:var(--line2);background:#fff}
+.lq-h{font-size:15.5px;font-weight:600;line-height:1.45}
+.lq-h b{color:var(--bad);font-variant-numeric:tabular-nums}
+.lq-sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.lq-btns{display:flex;gap:8px;margin-top:10px}
+.lq-b{flex:1;min-width:0;padding:11px 6px;border-radius:11px;border:1.5px solid var(--line2);background:#fff;font:inherit;font-weight:700;font-size:14.5px;color:var(--ink)}
+.lq-b.on.full{background:var(--ok);border-color:var(--ok);color:#fff}
+.lq-b.on.none{background:var(--bad);border-color:var(--bad);color:#fff}
+.lq-b.on.part{background:var(--warn);border-color:var(--warn);color:#fff}
+.lq-part{display:flex;gap:8px;align-items:center;margin-top:10px}
+.lq-part .amt-row{flex:1;margin:0}
+.lq-note{font-size:13px;margin-top:8px;line-height:1.5}
+.pay-cash{margin-top:8px;font-size:14px;background:#f6f3ee;border-radius:10px;padding:7px 10px}
+.pay-cash b{font-variant-numeric:tabular-nums}
+.loan-led{margin:6px 0 10px}
+.ll-h{display:flex;align-items:baseline;gap:8px;font-size:14px;margin-bottom:4px}
+.ll-h>span{flex:1}
+.ll-r{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:6px 0;font:inherit;font-size:13px;text-align:left;border-top:1px dashed var(--line);color:var(--ink)}
+.ll-r>span:first-child{flex:1;min-width:0}
+.ll-r small{display:block;color:var(--muted);font-size:11.5px}
+.ll-r em{font-style:normal;font-weight:600}
+.ll-v{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
+.ll-v b{font-variant-numeric:tabular-nums}
+.ll-r .icon-btn{flex:none}
+.ll-f{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.loan-line b{color:var(--bad)}
+.late-row{flex-wrap:wrap;gap:6px 10px}
+.late-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.late-btns .amt-row{min-width:110px}
 .paybtn:disabled{opacity:.35}
 .paybtn.sm{width:28px;height:28px;margin:0 auto}
 .review-line{display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;margin:2px 0 10px;border-radius:12px;border:1px dashed #d6c3a6;background:#fffaf2;color:#6b4a1f;font-size:14px;text-align:left}
@@ -464,6 +497,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid #e8d3b6;border-color:#
   .ptable .pgrp td{background:#eee;font-weight:700}
   .ptable .tot td{font-weight:700}
   .ptable .sigcell{min-width:70px}
+  .ptable.mgr th,.ptable.mgr td{font-size:11.5px}
+  .ptable.mgr td{height:26px}
+  .ptable.mgr .fill{min-width:70px}
+  .ptable.mgr .sigcell{min-width:90px}
   .pnote{font-size:10px;color:#444}
   .sign{margin-top:36px}
 }
@@ -602,6 +639,9 @@ button.ins:hover{background:#fcfaf6}
 .doc-ph{height:84px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
 .doc small{font-size:11.5px;color:var(--ink2)}
 .doc-add{display:flex;flex-wrap:wrap;gap:6px}
+.doc.pdf .pdf-ph{font-weight:800;font-size:20px;letter-spacing:1px;color:#b3261e;background:#fdecea;border-radius:6px}
+.pdf-card{margin:auto;background:#fff;border-radius:14px;padding:22px 26px;text-align:center;max-width:300px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.pdf-big{font-weight:800;font-size:34px;letter-spacing:2px;color:#b3261e;background:#fdecea;border-radius:10px;padding:14px 26px}
 
 /* পুরো পর্দায় ছবি */
 .lbox{position:fixed;inset:0;z-index:80;background:rgba(20,16,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 12px 70px;animation:fade .15s}
@@ -1656,6 +1696,9 @@ var RH = (function () {
     orgAddr: "সিরাজগঞ্জ",     // আইডি কার্ডে ঠিকানা
     orgPhone: ""            // আইডি কার্ডে ফোন
   };
+  // v3.67: ধার আলাদা খাতায় — loanFrom = যে সপ্তাহ থেকে; loanConv = {আইডি: যে সপ্তাহ থেকে পুরনো কিস্তি/বকেয়া আদায় আর বেতনে কাটা হয় না}
+  DEFAULTS.loanFrom = "";
+  DEFAULTS.loanConv = null;
   var DEPTS = ["ছুতার", "নকশা", "বার্নিশ", "পরিবহন", "অন্যান্য"];
 
   /* ───────── তারিখ ও সময় ───────── */
@@ -2467,17 +2510,22 @@ var RH = (function () {
       var got = m == null || m === "" || isNaN(+m) ? it.amt : Math.max(0, Math.min(it.amt, Math.round(+m)));
       it.got = got; it.due = it.amt - got; it.missed = it.due > 0;
     });
+    // v3.67: ধার আলাদা খাতায় যাওয়ার পর পুরনো কিস্তি / বকেয়া আদায় সেই সপ্তাহ থেকে আর বেতনে কাটা হয় না (বাকিটা ধারের খাতায়)
+    var cv = s.loanConv && s.loanConv[String(a.pin)];
+    if (cv && (isDue(a) || out.some(function (it) { return it.planned; }))) out = out.filter(function (it) { return it.wk < cv; });
     return out;
   }
   function isDue(a) { return !!a && a.kind === "due"; }   // v3.45: বকেয়া আদায় (নতুন টাকা দেওয়া নয়)
   /* v3.45: কর্মীর বকেয়া = না-কাটা কিস্তি − বকেয়া আদায়ের জন্য ঠিক করা কাটা।
      {sum, n (কতবার কিস্তি দেননি), miss: [{a, wk, due, got, amt}], rec (আদায়ের জন্য ঠিক করা মোট)} */
-  function dueOf(ctx, pin) {
+  function dueOf(ctx, pin, raw) {
     var o = { sum: 0, n: 0, miss: [], rec: 0, missSum: 0 };
+    if (!raw && ctx.s && ctx.s.loanFrom) return o;   // v3.67: বকেয়া এখন ধারের খাতায়
     (ctx.adv || []).forEach(function (a) {
       if (!a || String(a.pin) !== String(pin) || !a.d) return;
-      if (isDue(a)) o.rec += Math.round(+a.amt || 0);
-      advPlan(a, ctx.s).forEach(function (it) {
+      var pl = advPlan(a, ctx.s);
+      if (isDue(a)) pl.forEach(function (it) { o.rec += it.amt; });
+      pl.forEach(function (it) {
         if (it.due > 0) { o.missSum += it.due; o.n++; o.miss.push({ a: a, wk: it.wk, due: it.due, got: it.got, amt: it.amt }); }
       });
     });
@@ -2532,15 +2580,22 @@ var RH = (function () {
     (ctx.adv || []).forEach(function (a) {
       if (!a || String(a.pin) !== String(pin) || !a.d) return;
       advPlan(a, ctx.s).forEach(function (it) {
+        if (!it.planned && !isDue(a)) return;   // v3.67: সাধারণ অগ্রিম নিজের সপ্তাহেই কাটে — কিস্তি নয়
         if (it.wk > afterWk) { o.sum += it.amt; o.n++; if (!o.last || it.wk > o.last) o.last = it.wk; }
       });
     });
     return o;
   }
   /* v3.59: পরিশোধ — কত দেওয়া হলো (amt না থাকলে পুরো প্রদেয়, আগের মতো) আর কত রইল (ঋণাত্মক = বেশি দেওয়া) */
+  /* v3.74: বাকি মজুরি পরের সপ্তাহে যেকোনো দিন দেওয়া — p.late = [{d, a, at}]; amt = বেতনের দিন যা দিয়েছিলেন, late আলাদা */
+  function lateSum(p) {
+    if (!p || !Array.isArray(p.late)) return 0;
+    return p.late.reduce(function (t, x) { return t + Math.round(+(x && x.a) || 0); }, 0);
+  }
   function payAmt(p) {
     if (!p) return 0;
-    return p.amt != null && p.amt !== "" && !isNaN(+p.amt) ? Math.round(+p.amt) : Math.round(+p.net || 0);
+    var base = p.amt != null && p.amt !== "" && !isNaN(+p.amt) ? Math.round(+p.amt) : Math.round(+p.net || 0);
+    return base + lateSum(p);
   }
   function payLeft(p) { return p ? Math.round(+p.net || 0) - payAmt(p) : 0; }
   /* আগের সপ্তাহে কম দেওয়া (+) বা বেশি দেওয়া (−) — এ সপ্তাহের প্রদেয়তে নিজে থেকে যোগ/বাদ।
@@ -2549,6 +2604,57 @@ var RH = (function () {
     var prev = weekOf(addDays(weekId, -7), ctx.s).id;
     var p = ctx.pay && ctx.pay[prev] && ctx.pay[prev].p && ctx.pay[prev].p[pin];
     return p ? payLeft(p) : 0;
+  }
+  /* v3.67: ধারের খাতা (att_loan) — {t:"give", pin, d, amt, note} = ধার দেওয়া; {t:"pay", pin, wk, amt, bal} = সেই সপ্তাহের বেতনের সময় কত শোধ।
+     ধার বেতন থেকে কাটা হয় না। বেতনের সময় জিজ্ঞেস = এই সপ্তাহের আগে নেওয়া ধার − আগের সপ্তাহগুলোর শোধ। */
+  function loanList(ctx, pin) {
+    return (ctx.loans || []).filter(function (l) { return l && String(l.pin) === String(pin); });
+  }
+  function loanWeek(ctx, pin, weekId) {
+    var wk = weekOf(weekId, ctx.s), give = 0, paid = 0, before = 0, paidBefore = 0, thisGive = 0, ans = null;
+    loanList(ctx, pin).forEach(function (l) {
+      var a = Math.round(+l.amt || 0);
+      if (l.t === "pay") {
+        paid += a;
+        if (l.wk < wk.id) paidBefore += a; else if (l.wk === wk.id) ans = l;
+      } else if (l.d) {
+        give += a;
+        if (l.d < wk.from) before += a; else if (l.d <= wk.to) thisGive += a;
+      }
+    });
+    var ask = Math.max(0, before - paidBefore), got = ans ? Math.round(+ans.amt || 0) : 0;
+    return { bal: Math.max(0, give - paid), ask: ask, ans: ans, got: got, thisGive: thisGive, after: Math.max(0, ask - got) + thisGive };
+  }
+  function loanMissN(ctx, pin, weekId) {
+    var from = addDays(weekId, -27);
+    return loanList(ctx, pin).filter(function (l) {
+      return l.t === "pay" && l.wk >= from && l.wk <= weekId && Math.round(+l.amt || 0) < Math.round(+l.bal || 0);
+    }).length;
+  }
+  /* v3.67: পুরনো কিস্তি আর বকেয়া → ধারের খাতা (একবারই)। W0 = চলতি সপ্তাহ।
+     যাঁর W0 পরিশোধিত, তাঁর W0-এর কাটা যেমন ছিল থাকে; এরপরের সব কিস্তি আর মোট বকেয়া ধার হয়ে যায়। */
+  function loanConvert(ctx, W0) {
+    var s0 = ctx.s || DEFAULTS, pins = {}, conv = {}, gives = [], k;
+    (ctx.adv || []).forEach(function (a) { if (a && a.pin != null && a.d) pins[String(a.pin)] = 1; });
+    var next = weekOf(addDays(W0, 7), s0).id;
+    Object.keys(pins).forEach(function (pin) {
+      var paid = !!(ctx.pay && ctx.pay[W0] && ctx.pay[W0].p && ctx.pay[W0].p[pin]);
+      var cut = paid ? next : W0, moved = 0, any = false;
+      (ctx.adv || []).forEach(function (a) {
+        if (!a || String(a.pin) !== pin || !a.d) return;
+        var pl = advPlan(a, s0);
+        if (!isDue(a) && !pl.some(function (it) { return it.planned; })) return;
+        pl.forEach(function (it) { if (it.wk >= cut) { any = true; if (!isDue(a)) moved += it.amt; } });
+      });
+      var c1 = {}, s1 = {};
+      c1[pin] = cut;
+      for (k in s0) s1[k] = s0[k];
+      s1.loanConv = c1; s1.loanFrom = "";
+      var d = dueOf({ adv: ctx.adv, s: s1, pay: ctx.pay }, pin, true);
+      if (any || d.sum > 0) conv[pin] = cut;
+      if (moved + d.sum > 0) gives.push({ pin: pin, amt: moved + d.sum, moved: moved, due: d.sum });
+    });
+    return { conv: conv, gives: gives, from: W0 };
   }
   /* v3.60: কর্মীর ধার = সামনের সপ্তাহগুলোর কিস্তি + বকেয়া; শেষ ৪ সপ্তাহে কতবার কিস্তি পুরো দেননি */
   function loanOf(ctx, pin, weekId) {
@@ -2560,7 +2666,9 @@ var RH = (function () {
       if (!a || String(a.pin) !== String(pin) || !a.d) return;
       advPlan(a, ctx.s).forEach(function (it) { if (it.wk === weekId && (it.planned || isDue(a))) cur += it.got; });
     });
-    return { sum: o.sum + d.sum, now: o.sum + d.sum + cur, owed: o.sum, due: d.sum, last: o.last, missN: d.n, recentMiss: recent };
+    var lw = loanWeek(ctx, pin, weekId);   // v3.67: নতুন ধারের খাতা
+    return { sum: o.sum + d.sum + lw.after, now: o.sum + d.sum + cur + lw.bal, owed: o.sum, due: d.sum, last: o.last, missN: d.n,
+      recentMiss: recent + loanMissN(ctx, pin, weekId), lw: lw };
   }
   function workerName(w, pin) {
     if (!w) return "আইডি " + pin;
@@ -2701,7 +2809,7 @@ var RH = (function () {
   function makeCtx(o) {
     var s0 = o.s || settings({});
     var ctx = {
-      workers: withOwner(o.workers || {}, s0), days: o.days || {}, adv: o.adv || [], pay: o.pay || {}, warns: o.warns || [],
+      workers: withOwner(o.workers || {}, s0), days: o.days || {}, adv: o.adv || [], pay: o.pay || {}, loans: o.loans || [], warns: o.warns || [],
       s: s0, today: o.today || today(), nowMin: o.nowMin != null ? o.nowMin : nowMin(),
       cache: {}, info: {}, spans: {}
     };
@@ -2874,6 +2982,7 @@ var RH = (function () {
       row.paid = paid[pin] || null;
       row.paidAmt = payAmt(row.paid);     // v3.59: কত দেওয়া হলো
       row.left = payLeft(row.paid);       // কত রইল (পরের সপ্তাহে যোগ হবে)
+      row.loan = opt.weekId ? loanWeek(ctx, pin, opt.weekId) : null;   // v3.67: ধার (বেতন থেকে কাটা হয় না)
       if (!active && row.adv === 0 && !row.paid && !row.carry && !opt.all) return;
       rows.push(row);
     });
@@ -3315,7 +3424,7 @@ var RH = (function () {
     parsePunches: parsePunches, SITES: SITES, siteName: siteName, siteCheck: siteCheck, sitesOf: sitesOf, labelEvents: labelEvents, labelLong: labelLong, dayOpt: dayOpt, trustOf: trustOf, buttonStats: buttonStats,
     ivNorm: ivNorm, ivSub: ivSub, ivLen: ivLen, ivIn: ivIn, STATE_NAME: STATE_NAME,
     rateOn: rateOn, currentRate: currentRate, rateHistory: rateHistory,
-    advPlan: advPlan, makePlan: makePlan, isDue: isDue, dueOf: dueOf, dueList: dueList, advWeekList: advWeekList, advOwed: advOwed, payAmt: payAmt, payLeft: payLeft, carryOf: carryOf, loanOf: loanOf,
+    advPlan: advPlan, makePlan: makePlan, isDue: isDue, dueOf: dueOf, dueList: dueList, advWeekList: advWeekList, advOwed: advOwed, payAmt: payAmt, lateSum: lateSum, payLeft: payLeft, carryOf: carryOf, loanOf: loanOf, loanList: loanList, loanWeek: loanWeek, loanMissN: loanMissN, loanConvert: loanConvert,
     weekOf: weekOf, dates: dates, monthDates: monthDates, workerName: workerName, inPay: inPay, deptOf: deptOf,
     POS: POS, POS_NAME: POS_NAME, posOf: posOf, leadOf: leadOf, leadOn: leadOn, teamNow: teamNow,
     attachTeams: attachTeams, teamOrder: teamOrder, hourStats: hourStats, hourAll: hourAll, dayAfter: dayAfter, daySplit: daySplit, dayNeed: dayNeed,
@@ -3342,7 +3451,7 @@ const {
   useCallback,
   Fragment
 } = React;
-const APP_VERSION = "3.65";
+const APP_VERSION = "3.74";
 // v3.62: App Check (reCAPTCHA v3) — OMS-এর একই চাবি; চাবি না থাকলে কিছুই চালু হয় না (আগের মতো)। লাইব্রেরি Google-এর সাইট থেকে আসে
 // (অনলাইনে); দেরিতে চালু হলেও Firebase পরের অনুরোধগুলোতে টোকেন দেয়, তাই অফলাইনে খুললেও নেট এলে ঠিক হয়ে যায়।
 // চাবি এখানে বসবে; তার আগে পরীক্ষা: OMS-এর সিস্টেম ট্যাবের 🛡️ কার্ডে এই ফোনে চাবি দিলে (একই সাইট) এখানেও চালু।
@@ -4815,7 +4924,8 @@ function FilePick({
   onFile,
   children,
   className,
-  label
+  label,
+  accept
 }) {
   const ref = useRef(null);
   return React.createElement(React.Fragment, null, React.createElement("button", {
@@ -4826,7 +4936,7 @@ function FilePick({
   }, children), React.createElement("input", {
     ref: ref,
     type: "file",
-    accept: "image/*",
+    accept: accept || "image/*",
     hidden: true,
     onChange: e => {
       const f = e.target.files && e.target.files[0];
@@ -4834,6 +4944,61 @@ function FilePick({
       if (f) onFile(f);
     }
   }));
+}
+/* v3.70: PDF দেখা / ডাউনলোড (Lightbox শুধু ছবির জন্য) */
+function PdfBox({
+  item,
+  url,
+  title,
+  sub,
+  onClose,
+  onDel,
+  fname
+}) {
+  return React.createElement("div", {
+    className: "lbox",
+    onClick: onClose,
+    role: "dialog",
+    "aria-label": title,
+    "data-pdf-box": true
+  }, React.createElement("div", {
+    className: "lbox-top",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("div", {
+    className: "grow"
+  }, React.createElement("b", null, title), sub && React.createElement("small", null, sub)), React.createElement("button", {
+    className: "icon-btn",
+    onClick: onClose,
+    "aria-label": "বন্ধ"
+  }, React.createElement(Icon, {
+    n: "close"
+  }))), React.createElement("div", {
+    className: "pdf-card",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("div", {
+    className: "pdf-big"
+  }, "PDF"), React.createElement("div", null, item.size ? fmtSize(item.size) : ""), React.createElement("div", {
+    className: "muted sm"
+  }, "তালা খুলে ফোনেই রাখা হয়েছে — ডাউনলোড করলে ফোনের Downloads-এ যাবে, তখন তালা থাকে না।")), React.createElement("div", {
+    className: "lbox-act",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("a", {
+    className: "btn sm",
+    href: url,
+    target: "_blank",
+    rel: "noopener"
+  }, "খুলুন"), React.createElement("a", {
+    className: "btn sm",
+    href: url,
+    download: fname,
+    "data-pdf-dl": true
+  }, "ডাউনলোড"), React.createElement("button", {
+    className: "btn sm",
+    onClick: onDel
+  }, React.createElement(Icon, {
+    n: "trash",
+    s: 16
+  }), " মুছুন")));
 }
 function PhotoPick({
   pin,
@@ -4874,14 +5039,23 @@ const DOC_KINDS = [{
 }, {
   k: "other",
   l: "অন্য কাগজ"
+}, {
+  k: "nidpdf",
+  l: "ভোটার আইডি — PDF (সামনে-পেছন)",
+  one: true,
+  pdf: true
 }];
+const PDF_MAX = 3 * 1024 * 1024;   // এর বেশি বড় PDF রাখা হয় না
+const PDF_PART = 480000;           // এক নথিতে ৪.৮ লাখ বাইটের বেশি ধরে না — বড় PDF টুকরো করে রাখা হয়
+const fmtSize = n => n >= 1048576 ? bn((n / 1048576).toFixed(1)) + " MB" : bn(Math.max(1, Math.round(n / 1024))) + " KB";
 const docLabel = d => d.label || (DOC_KINDS.filter(x => x.k === d.kind)[0] || DOC_KINDS[2]).l;
 function DocsSection({
   db,
   pin,
   w,
   vault,
-  act
+  act,
+  org
 }) {
   const [docs, setDocs] = useState(null);
   useEffect(() => {
@@ -4891,8 +5065,8 @@ function DocsSection({
       q.forEach(d => l.push(Object.assign({
         id: d.id
       }, d.data())));
-      const ord = d => d.kind === "nid1" ? 0 : d.kind === "nid2" ? 1 : 2;
-      l.sort((a, b) => ord(a) - ord(b) || (a.at < b.at ? -1 : 1));
+      const ord = d => d.kind === "nidpdf" ? 0 : d.kind === "nid1" ? 1 : d.kind === "nid2" ? 2 : 3;
+      l.sort((a, b) => ord(a) - ord(b) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || (a.grp || "").localeCompare(b.grp || "") || (a.i || 0) - (b.i || 0));
       setDocs(l);
     }, () => setDocs([]));
   }, [db, pin]);
@@ -4914,7 +5088,8 @@ function DocsSection({
     pin: pin,
     w: w,
     docs: docs,
-    act: act
+    act: act,
+    org: org
   })));
 }
 function DocsBody({
@@ -4922,7 +5097,8 @@ function DocsBody({
   pin,
   w,
   docs,
-  act
+  act,
+  org
 }) {
   const [nid, setNid] = useState(null);
   const [nidErr, setNidErr] = useState(false);
@@ -4945,7 +5121,7 @@ function DocsBody({
   const alive = useRef(true);
   useEffect(() => {
     (docs || []).forEach(d => {
-      if (made.current[d.id]) return;
+      if (d.kind === "nidpdf" || made.current[d.id]) return;
       made.current[d.id] = "…";
       decBytes(vkey, d).then(b => {
         const u = URL.createObjectURL(new Blob([b], {
@@ -5012,7 +5188,97 @@ function DocsBody({
     setBusy("");
   };
   const masked = nid ? show ? bn(nid) : "•••• •••• " + bn(nid.slice(-4)) : null;
+  // PDF-এর টুকরোগুলো জুড়ে একটা আইটেম; বাকি কাগজ আগের মতো
+  const items = (() => {
+    const out = [],
+      g = {};
+    (docs || []).forEach(d => {
+      if (d.kind !== "nidpdf") {
+        out.push(d);
+        return;
+      }
+      const k = d.grp || d.id;
+      if (!g[k]) {
+        g[k] = {
+          id: k,
+          kind: "nidpdf",
+          grp: k,
+          at: d.at,
+          label: d.label,
+          size: d.size || 0,
+          n: d.n || 1,
+          parts: []
+        };
+        out.unshift(g[k]);
+      }
+      g[k].parts.push(d);
+    });
+    Object.keys(g).forEach(k => {
+      g[k].parts.sort((a, b) => (a.i || 0) - (b.i || 0));
+      g[k].ok = g[k].parts.length === g[k].n;
+    });
+    return out;
+  })();
   const has = k => (docs || []).some(d => d.kind === k);
+  const [pdfView, setPdfView] = useState(null);
+  const closePdf = () => {
+    setPdfView(v => {
+      if (v && v.url) URL.revokeObjectURL(v.url);
+      return null;
+    });
+  };
+  const openPdf = async it => {
+    setBusy("pdfview");
+    try {
+      const bufs = [];
+      for (const p of it.parts) bufs.push(await decBytes(vkey, p));
+      const url = URL.createObjectURL(new Blob(bufs, {
+        type: "application/pdf"
+      }));
+      setPdfView({
+        item: it,
+        url
+      });
+    } catch (e) {
+      act.toast("PDF খোলা যায়নি — তালার পাসওয়ার্ড ঠিক আছে তো?", true);
+    }
+    setBusy("");
+  };
+  const addPdf = async f => {
+    setBusy("nidpdf");
+    try {
+      if (!(f.type === "application/pdf" || /\.pdf$/i.test(f.name || ""))) throw new Error("এটা PDF ফাইল নয়");
+      if (f.size > PDF_MAX) throw new Error("PDF " + fmtSize(f.size) + " — বড় হয়ে গেছে, ৩ MB-এর মধ্যে রাখুন (ফোনের স্ক্যানারে 'কম সাইজ' বাছুন)");
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== "%PDF") throw new Error("ফাইলটা ঠিক PDF নয়");
+      const n = Math.max(1, Math.ceil(bytes.length / PDF_PART));
+      const grp = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const at = nowIso();
+      const list = [];
+      for (let i = 0; i < n; i++) {
+        const e = await encBytes(vkey, bytes.subarray(i * PDF_PART, (i + 1) * PDF_PART));
+        list.push({
+          pin: String(pin),
+          kind: "nidpdf",
+          label: "ভোটার আইডি — PDF",
+          type: "application/pdf",
+          grp,
+          i,
+          n,
+          size: bytes.length,
+          iv: e.iv,
+          ct: e.ct,
+          at
+        });
+      }
+      const old = (docs || []).filter(d => d.kind === "nidpdf").map(d => d.id);
+      const ok = await act.addDocs(list);
+      if (ok && old.length) act.delDocs(old, true);
+    } catch (er) {
+      act.toast(er && er.message || "PDF রাখা যায়নি", true);
+    }
+    setBusy("");
+  };
   return React.createElement("div", null, React.createElement("div", {
     className: "nid-row"
   }, React.createElement("span", {
@@ -5049,7 +5315,15 @@ function DocsBody({
     className: "muted sm"
   }, "\u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7\u2026"), docs && docs.length > 0 && React.createElement("div", {
     className: "doc-grid"
-  }, docs.map(d => React.createElement("button", {
+  }, items.map(d => d.kind === "nidpdf" ? React.createElement("button", {
+    key: d.id,
+    type: "button",
+    className: "doc pdf",
+    "data-doc-pdf": true,
+    onClick: () => d.ok ? openPdf(d) : act.toast("এই PDF-টা অসম্পূর্ণ — আবার দিন", true)
+  }, React.createElement("span", {
+    className: "doc-ph pdf-ph"
+  }, d.ok ? "PDF" : "অসম্পূর্ণ"), React.createElement("small", null, "ভোটার আইডি — PDF" + (d.size ? " · " + fmtSize(d.size) : ""))) : React.createElement("button", {
     key: d.id,
     type: "button",
     className: "doc",
@@ -5064,12 +5338,26 @@ function DocsBody({
   }, DOC_KINDS.map(k => React.createElement(FilePick, {
     key: k.k,
     className: "btn sm",
-    onFile: addDoc(k.k),
+    onFile: k.pdf ? addPdf : addDoc(k.k),
+    accept: k.pdf ? "application/pdf,.pdf" : null,
     label: k.l
   }, React.createElement(Icon, {
-    n: "camera",
+    n: k.pdf ? "download" : "camera",
     s: 16
-  }), " ", busy === k.k ? "রাখা হচ্ছে…" : k.one && has(k.k) ? k.l + " বদলান" : k.l))), view && React.createElement(Lightbox, {
+  }), " ", busy === k.k ? "রাখা হচ্ছে…" : k.one && has(k.k) ? k.l + " বদলান" : k.l))), pdfView && React.createElement(PdfBox, {
+    item: pdfView.item,
+    url: pdfView.url,
+    title: docLabel(pdfView.item),
+    sub: RH.workerName(w, pin) + " · " + bn(pdfView.item.at || ""),
+    onClose: closePdf,
+    onDel: () => {
+      if (confirm("ভোটার আইডি PDF মুছে ফেলবেন?")) {
+        act.delDocs(pdfView.item.parts.map(p => p.id));
+        closePdf();
+      }
+    },
+    fname: "ভোটার আইডি " + RH.workerName(w, pin).replace(/[\\/:*?"<>|]+/g, " ").trim() + " (" + pin + ").pdf"
+  }), view && React.createElement(Lightbox, {
     src: urls[view.id],
     title: docLabel(view),
     sub: RH.workerName(w, pin) + " · " + bn(view.at || ""),
@@ -5091,6 +5379,89 @@ function DocsBody({
       s: 16
     }), " মুছুন"))
   }));
+}
+/* ছোট PDF লেখক — ফোনেই, কোনো সার্ভারে যায় না। প্রতি পাতা একটা ছবি (বাংলা লেখাসহ), তাই আলাদা ফন্ট লাগে না। (ম্যানেজারের শীটে ব্যবহার) */
+function nidPdfBytes(pages) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const offs = [];
+  let len = 0;
+  const push = x => {
+    const b = typeof x === "string" ? enc.encode(x) : x;
+    parts.push(b);
+    len += b.length;
+  };
+  const obj = (id, body) => {
+    offs[id] = len;
+    push(id + " 0 obj\n");
+    body();
+    push("\nendobj\n");
+  };
+  push("%PDF-1.4\n%âãÏÓ\n");
+  const n = pages.length;
+  obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => push("<< /Type /Pages /Count " + n + " /Kids [" + pages.map((p, i) => 3 + 3 * i + " 0 R").join(" ") + "] >>"));
+  pages.forEach((p, i) => {
+    const pid = 3 + 3 * i;
+    const cs = "q 595.28 0 0 841.89 0 0 cm /Im" + i + " Do Q";
+    obj(pid, () => push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im" + i + " " + (pid + 2) + " 0 R >> >> /Contents " + (pid + 1) + " 0 R >>"));
+    obj(pid + 1, () => {
+      push("<< /Length " + cs.length + " >>\nstream\n");
+      push(cs);
+      push("\nendstream");
+    });
+    obj(pid + 2, () => {
+      push("<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.bytes.length + " >>\nstream\n");
+      push(p.bytes);
+      push("\nendstream");
+    });
+  });
+  const total = 3 + 3 * n;
+  const xref = len;
+  let x = "xref\n0 " + total + "\n0000000000 65535 f \n";
+  for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+  push(x + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+  const out = new Uint8Array(len);
+  let o = 0;
+  parts.forEach(b => {
+    out.set(b, o);
+    o += b.length;
+  });
+  return out;
+}
+function nidCanvas(dpi) {
+  const c = document.createElement("canvas");
+  c.width = Math.round(210 / 25.4 * dpi);
+  c.height = Math.round(297 / 25.4 * dpi);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  const font = typeof getComputedStyle === "function" && document.body ? getComputedStyle(document.body).fontFamily : "";
+  return {
+    c,
+    g,
+    mm: v => v / 25.4 * dpi,
+    font: font || "sans-serif"
+  };
+}
+function nidJpeg(cv) {
+  return {
+    bytes: dataUrlBytes(cv.c.toDataURL("image/jpeg", 0.88)),
+    w: cv.c.width,
+    h: cv.c.height
+  };
+}
+function nidSave(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], {
+    type: "application/pdf"
+  }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function useWidth() {
   const ref = useRef(null);
@@ -7497,6 +7868,7 @@ function WeekView({
     const d = RH.dueOf(ctx, r.pin);
     if (d.sum > 0) dueBy[r.pin] = d;
   });
+  const loanRows = rep.rows.filter(r => r.loan && r.loan.bal > 0);   // v3.69
   const idle = rep.rows.filter(r => r.idle && !r.paid);
   const unpaid = rep.rows.filter(r => !r.paid && !r.noRate && (r.units > 0 || r.adv > 0));
   const paidTotal = rep.rows.reduce((a, r) => a + (r.paid ? r.paidAmt : 0), 0);
@@ -7512,8 +7884,15 @@ function WeekView({
   } : null;
   const markAll = () => {
     if (!unpaid.length) return;
-    if (!confirm(bn(unpaid.length) + " জনকে পরিশোধিত চিহ্নিত করবেন?")) return;
-    act.setPaidMany(wk.id, unpaid);
+    // v3.68: যাঁর ধারের প্রশ্ন আছে বা অগ্রিম বেতনের চেয়ে বেশি — তাঁদের আলাদা করে (প্রশ্নের উত্তর দিয়ে)
+    const ask = unpaid.filter(r => r.loan && r.loan.ask > 0 || r.net < 0);
+    const go = unpaid.filter(r => ask.indexOf(r) < 0);
+    if (!go.length) {
+      act.toast(ask.map(r => r.name).join(", ") + " — ধারের প্রশ্ন আছে, প্রত্যেকের টিকে আলাদা করে চাপুন", true);
+      return;
+    }
+    if (!confirm(bn(go.length) + " জনকে পরিশোধিত চিহ্নিত করবেন?" + (ask.length ? "\n\n" + ask.map(r => r.name).join(", ") + " — ধারের প্রশ্ন আছে বা অগ্রিম বেতনের চেয়ে বেশি; এঁদের টিকে আলাদা করে চাপুন।" : ""))) return;
+    act.setPaidMany(wk.id, go);
   };
   // v3.58: টিক শুধু সেই কর্মীর — পরিশোধের পাতা খোলে (কত দিলেন, কিস্তি কাটা হলো কিনা)
   const togglePaid = r => open({
@@ -7596,6 +7975,17 @@ function WeekView({
     n: "print",
     s: 16
   }), " প্রিন্ট"), React.createElement("button", {
+    className: "btn sm",
+    onClick: () => printJob({
+      t: "mgrsheet",
+      weekId: wk.id,
+      dept
+    }),
+    "data-mgr-sheet": true
+  }, React.createElement(Icon, {
+    n: "print",
+    s: 16
+  }), " ম্যানেজার শীট"), React.createElement("button", {
     className: "btn sm",
     disabled: !unpaid.length,
     onClick: markAll
@@ -7681,7 +8071,7 @@ function WeekView({
     onPaid: () => togglePaid(r),
     onTeam: () => payTeam(act, wk.id, r),
     due: dueBy[r.pin],
-    onCut: x => open({
+    onCut: s.loanFrom ? null : x => open({
       t: "advcut",
       id: x.id,
       wk: x.it.wk
@@ -7722,7 +8112,7 @@ function WeekView({
   }, React.createElement(Icon, {
     n: "plus",
     s: 16
-  }), " অগ্রিম দিন")), React.createElement(AdvLedger, {
+  }), " অগ্রিম / ধার দিন")), React.createElement(AdvLedger, {
     ctx: ctx,
     list: alAll,
     act: act,
@@ -7739,7 +8129,28 @@ function WeekView({
       pin: r.pin,
       weekId: wk.id
     })
-  }, r.name), " " + money(owedBy[r.pin].sum))), owedRows.length > 1 ? " — মোট " + money(owedRows.reduce((t, r) => t + owedBy[r.pin].sum, 0)) : ""), (est > 0 || early > 0) && React.createElement("button", {
+  }, r.name), " " + money(owedBy[r.pin].sum))), owedRows.length > 1 ? " — মোট " + money(owedRows.reduce((t, r) => t + owedBy[r.pin].sum, 0)) : ""), React.createElement(LateDueList, {
+    ctx: ctx,
+    wk: wk,
+    act: act,
+    filter: p => RH.deptMatch(ctx.workers[p], dept)
+  }), React.createElement(LoanWeekList, {
+    ctx: ctx,
+    wk: wk,
+    act: act,
+    filter: p => RH.deptMatch(ctx.workers[p], dept)
+  }), loanRows.length > 0 && React.createElement("div", {
+    className: "owed-line loan-line",
+    "data-loan-line": true
+  }, "ধার বাকি (বেতন থেকে কাটা হয় না): ", loanRows.map((r, i) => React.createElement("span", {
+    key: r.pin
+  }, i ? " · " : "", React.createElement("button", {
+    className: "link sm",
+    onClick: () => open({
+      t: "profile",
+      pin: r.pin
+    })
+  }, r.name), " ", React.createElement("b", null, money(r.loan.bal)))), loanRows.length > 1 ? " — মোট " + money(loanRows.reduce((t, r) => t + r.loan.bal, 0)) : ""), (est > 0 || early > 0) && React.createElement("button", {
     className: "review-line",
     onClick: () => open({
       t: "review",
@@ -7783,7 +8194,7 @@ function WorkerCard({
   const tmUnSum = tmUn.reduce((t, x) => t + x.net, 0);
   const tmUnNR = tmUn.some(x => x.noRate);
   const tmUnM = tmUn.some(x => x.pin !== r.pin);   // শুধু মিস্ত্রি নিজে বাকি থাকলে নিজের টিকই যথেষ্ট
-  const loanSum = (owed ? owed.sum : 0) + (due ? due.sum : 0);
+  const loanSum = (owed ? owed.sum : 0) + (due ? due.sum : 0) + (r.loan ? r.loan.bal : 0);   // v3.69: নতুন ধারের খাতাসহ
   const drift = p && Math.round(p.net) !== Math.round(r.net);
   const mo = useMorph();
   const tOpen = mo.open;
@@ -7903,11 +8314,11 @@ function WorkerCard({
     r: r,
     hr: hr,
     s: s
-  }), (al && al.length > 0 || owed || due && due.sum > 0) && React.createElement("div", {
+  }), (al && al.length > 0 || owed || due && due.sum > 0 || loanSum > 0) && React.createElement("div", {
     className: "wc-adv"
   }, React.createElement("span", {
     className: "wa-h"
-  }, "অগ্রিম", (al || []).filter(x => x.taken !== false).length > 1 ? " · " + bn((al || []).filter(x => x.taken !== false).length) + " বার" : ""), (al || []).map(x => x.it && onCut ? React.createElement("button", {
+  }, (al || []).length ? loanSum > 0 ? "অগ্রিম / ধার" : "অগ্রিম" : "ধার", (al || []).filter(x => x.taken !== false).length > 1 ? " · " + bn((al || []).filter(x => x.taken !== false).length) + " বার" : ""), (al || []).map(x => x.it && onCut ? React.createElement("button", {
     key: x.id,
     type: "button",
     className: "wa tap" + (x.it.missed ? " miss" : x.taken === false ? " inst" : "") + (RH.isDue(x) ? " rec" : ""),
@@ -7932,7 +8343,7 @@ function WorkerCard({
   }, "ধার বাকি " + money(loanSum) + " (বকেয়া " + money(due.sum) + ")") : React.createElement("span", {
     className: "wa owe",
     "data-loan-chip": true
-  }, "ধার বাকি " + money(loanSum)))), drift && React.createElement("div", {
+  }, "ধার বাকি " + money(loanSum) + (r.loan && r.loan.ans ? r.loan.got > 0 ? " · এ সপ্তাহে শোধ " + money(r.loan.got) : " · এ সপ্তাহে শোধ হয়নি" : r.loan && r.loan.ask > 0 && !p ? " · বেতনের সময় জিজ্ঞেস করবে" : "")))), drift && React.createElement("div", {
     className: "wc-drift warn-t"
   }, "পরিশোধের পর হিসাব বদলেছে (তখন ", money(p.net), ")")), React.createElement("button", {
     className: "paybtn" + (p ? r.left > 0 ? " half" : " on" : ""),
@@ -9965,7 +10376,8 @@ function SettingsScreen({
   resetCfg,
   hfmt,
   setHfmt,
-  vault
+  vault,
+  db
 }) {
   const [org, setOrg] = useState({
     org: ctx.s.org,
@@ -10978,9 +11390,16 @@ function payTeam(act, wid, L) {
     return Promise.resolve(false);
   }
   // v3.58: শুধু যাঁরা এখনো পাননি — পুরো টাকা; জিজ্ঞেস করে
-  const sum = un.reduce((t, x) => t + x.net, 0);
-  if (!confirm(L.name + " মিস্ত্রির দল — " + un.map(x => x.name).join(", ") + " · মোট " + money(sum) + " পরিশোধিত চিহ্নিত করবেন?")) return Promise.resolve(false);
-  return act.setPaidTeam(wid, un, true, L.name + " মিস্ত্রির দল (" + bn(un.length) + " জন)");
+  // v3.68: যাঁর ধারের প্রশ্ন আছে (বা অগ্রিম বেতনের চেয়ে বেশি) তাঁকে বাদ দিয়ে — তাঁর টিকে আলাদা করে
+  const ask = un.filter(x => x.loan && x.loan.ask > 0 || x.net < 0);
+  const go = un.filter(x => ask.indexOf(x) < 0);
+  if (!go.length) {
+    act.toast(ask.map(x => x.name).join(", ") + " — ধারের প্রশ্ন আছে, টিকে আলাদা করে চাপুন", true);
+    return Promise.resolve(false);
+  }
+  const sum = go.reduce((t, x) => t + x.net, 0);
+  if (!confirm(L.name + " মিস্ত্রির দল — " + go.map(x => x.name).join(", ") + " · মোট " + money(sum) + " পরিশোধিত চিহ্নিত করবেন?" + (ask.length ? "\n\n" + ask.map(x => x.name).join(", ") + " — ধারের প্রশ্ন আছে; এঁর টিকে আলাদা করে চাপুন।" : ""))) return Promise.resolve(false);
+  return act.setPaidTeam(wid, go, true, L.name + " মিস্ত্রির দল (" + bn(go.length) + " জন)");
 }
 function teamLines(T, pin) {
   if (!T) return [];
@@ -10993,6 +11412,17 @@ function teamLines(T, pin) {
   L.team.forEach(m => out.push("  • " + m.name + " (" + (RH.POS_NAME[RH.posOf(m.w)] || "") + "): হাজিরা " + units(m.units) + " · মজুরি " + (m.noRate ? "রেট বাকি" : money(m.gross)) + (m.adv ? " · অগ্রিম " + money(m.adv) : "") + " · প্রদেয় " + money(m.net)));
   out.push("নিজের প্রদেয়: " + money(L.net));
   out.push("মিস্ত্রিকে মোট বুঝিয়ে দেওয়া: " + money(L.teamTot.net) + " (" + bn(tm.length) + " জন)");
+  return out;
+}
+/* v3.69: স্লিপে ধারের হিসাব — বেতনের হিসাব থেকে আলাদা */
+function loanLines(r) {
+  const L = r.loan;
+  if (!L || !(L.ask > 0 || L.thisGive > 0 || L.bal > 0)) return [];
+  const out = ["", "ধার (বেতন থেকে কাটা হয় না):"];
+  if (L.ask > 0) out.push("  আগের বাকি: " + money(L.ask) + (L.ans ? L.got >= L.ask ? " · এ সপ্তাহে পুরো শোধ" : L.got > 0 ? " · এ সপ্তাহে শোধ " + money(L.got) : " · এ সপ্তাহে শোধ হয়নি" : ""));
+  if (L.thisGive > 0) out.push("  এ সপ্তাহে নেওয়া: " + money(L.thisGive));
+  out.push("  এখন বাকি: " + money(L.bal));
+  if (r.paid && L.got > 0) out.push("  হাতে দেওয়া হলো: " + money(Math.max(0, r.paidAmt - L.got)) + " (বেতন " + money(r.paidAmt) + " − ধার শোধ " + money(L.got) + ")");
   return out;
 }
 function slipText(r, wk, al, owed, T) {
@@ -11025,7 +11455,8 @@ function slipText(r, wk, al, owed, T) {
   lines.push("প্রদেয়: " + money(r.net));
   if (r.paid && r.left > 0) lines.push("দেওয়া হলো: " + money(r.paidAmt) + " · বাকি " + money(r.left) + " (পরের সপ্তাহে যোগ হবে)");
   if (r.paid && r.left < 0) lines.push("দেওয়া হলো: " + money(r.paidAmt) + " (" + money(-r.left) + " বেশি — পরের সপ্তাহে বাদ যাবে)");
-  if (owed && owed.sum > 0) lines.push("ধার বাকি: " + money(owed.sum) + " (শেষ কিস্তি " + payDay(owed.last) + ")");
+  if (owed && owed.sum > 0) lines.push("অগ্রিমের বাকি কিস্তি: " + money(owed.sum) + " (শেষ কিস্তি " + payDay(owed.last) + ")");
+  loanLines(r).forEach(x => lines.push(x));   // v3.69
   teamLines(T, r.pin).forEach(x => lines.push(x));
   return lines.join("\n");
 }
@@ -11206,7 +11637,16 @@ function WeekSheet({
   }, React.createElement(Icon, {
     n: "cash",
     s: 16
-  }), " অগ্রিম দিন")), p && Math.round(p.net) !== Math.round(r.net) && React.createElement("div", {
+  }), " অগ্রিম / ধার দিন"), React.createElement(LoanWeekList, {
+    ctx: ctx,
+    wk: wk,
+    act: act,
+    filter: x => x === String(pin),
+    showName: false
+  }), r.loan && (r.loan.ask > 0 || r.loan.bal > 0) && React.createElement("div", {
+    className: "owed-line loan-line",
+    "data-ws-loan": true
+  }, "ধার: ", r.loan.ask > 0 ? React.createElement(React.Fragment, null, "আগের বাকি ", React.createElement("b", null, money(r.loan.ask)), r.loan.ans ? r.loan.got >= r.loan.ask ? " · এ সপ্তাহে পুরো শোধ" : r.loan.got > 0 ? " · এ সপ্তাহে শোধ " + money(r.loan.got) : " · এ সপ্তাহে শোধ হয়নি" : " · বেতনের সময় জিজ্ঞেস করবে", " · ") : null, "এখন বাকি ", React.createElement("b", null, money(r.loan.bal)))), p && Math.round(p.net) !== Math.round(r.net) && React.createElement("div", {
     className: "note sm"
   }, "পরিশোধের সময় প্রদেয় ছিল ", money(p.net), "\u0964 \u098F\u09B0\u09AA\u09B0 \u09B9\u09BE\u099C\u09BF\u09B0\u09BE \u09AC\u09BE \u0985\u0997\u09CD\u09B0\u09BF\u09AE \u09AC\u09A6\u09B2\u09C7\u099B\u09C7\u0964"));
 }
@@ -11436,7 +11876,7 @@ function AdvForm({
   const [edit, setEdit] = useState(last !== today);
   const [d, setD] = useState(last);
   const [t, setT] = useState(last === today ? RH.hhmm(ctx.nowMin) : "");
-  const [pv, setPv] = useState(PLAN0);
+  const [kind0, setKind] = useState("adv");   // v3.67: অগ্রিম বা ধার
   const [busy, setBusy] = useState(false);
   const amtRef = useRef(null);
   const a = parseInt(toAscii(amt).replace(/[^\d]/g, ""), 10) || 0;
@@ -11450,36 +11890,38 @@ function AdvForm({
   const pins = activePins(ctx);
   if (pin && pins.indexOf(pin) < 0) pins.unshift(pin);
   const groups = DEPTS.concat([""]).map(k => [k, pins.filter(p => RH.deptOf(ctx.workers[p]) === k)]).filter(g => g[1].length);
-  const items = planItems(a, wk.id, pv, ctx.s);
-  const prob = planProblem(a, pv);
-  const cutHere = items.filter(x => x.wk === wk.id).reduce((t2, x) => t2 + x.amt, 0);
-  const ok = !!pin && a > 0 && !!d && !busy && !prob && items.length > 0;
+  // v3.67: অগ্রিম = এই সপ্তাহের বেতন থেকে কাটা; ধার = আলাদা খাতা। সেই সপ্তাহের বেতন দেওয়া হয়ে গেলে শুধু ধার।
+  const wkPaid = !!(pin && paidWks[wk.id]);
+  const kind = wkPaid ? "loan" : kind0;
+  const cutHere = kind === "adv" ? a : 0;
+  const ok = !!pin && a > 0 && !!d && !busy;
   const name = pin ? RH.workerName(ctx.workers[pin], pin) : "";
   const save = () => {
     if (!ok) return;
     const tm = edit ? t : RH.hhmm(RH.nowMin());
     const dd = edit ? d : today;
-    const plan = pv.mode === "now" ? null : items;
-    const how = pv.mode === "now" ? payDay(wk.id) + "-এর বেতন থেকে কাটা হবে" : planText(RH.advPlan({
-      d: dd,
-      amt: a,
-      plan
-    }, ctx.s), wk.id);
     setBusy(true);
-    act.addAdv({
+    (kind === "loan" ? act.addLoan({
       pin,
       d: dd,
       t: tm || "",
       amt: a,
       note: note.trim(),
-      plan,
-      msg: name + "-কে " + money(a) + (pv.mode === "inst" ? " ধার — " : " অগ্রিম — ") + how + (hist && dd >= wk.from && dd <= wk.to ? " · এ সপ্তাহে " + ordBn(hist.n + 1) + " বার" + (hist.n ? ", মোট " + money(hist.sum + a) : "") : "")
-    }).then(x => {
+      msg: name + "-কে " + money(a) + " ধার — বেতন থেকে কাটা হবে না, পরের বেতনের সময় শোধের কথা জিজ্ঞেস করবে"
+    }) : act.addAdv({
+      pin,
+      d: dd,
+      t: tm || "",
+      amt: a,
+      note: note.trim(),
+      plan: null,
+      msg: name + "-কে " + money(a) + " অগ্রিম — " + payDay(wk.id) + "-এর বেতন থেকে কাটা হবে" + (hist && dd >= wk.from && dd <= wk.to ? " · এ সপ্তাহে " + ordBn(hist.n + 1) + " বার" + (hist.n ? ", মোট " + money(hist.sum + a) : "") : "")
+    })).then(x => {
       setBusy(false);
       if (x) {
         setAmt("");
         setNote("");
-        setPv(PLAN0);
+        setKind("adv");
         if (onDone) onDone();
       }
     });
@@ -11512,9 +11954,12 @@ function AdvForm({
   }, React.createElement(Icon, {
     n: "cash",
     s: 14
-  }), hist.last ? React.createElement(React.Fragment, null, hist.n ? React.createElement(React.Fragment, null, "এ সপ্তাহে ", React.createElement("b", null, bn(hist.n) + " বার"), " · মোট ", React.createElement("b", null, money(hist.sum))) : "এ সপ্তাহে এখনো নেননি", " · শেষবার ", React.createElement("b", null, money(hist.last.amt)), " (" + advWhen(hist.last) + ")") : "আগে কখনো অগ্রিম নেননি"), r && r.units > 0 && !r.noRate && React.createElement(React.Fragment, null, "এ সপ্তাহে আয় ", React.createElement("b", null, money(r.gross)), r.adv > 0 && React.createElement(React.Fragment, null, " · আগের অগ্রিম/কিস্তি কাটা ", React.createElement("b", null, money(r.adv))), " · বেতনে পাবেন ", React.createElement("b", {
-    className: r.net - cutHere < 0 ? "bad-t" : "ok-t"
-  }, money(r.net - cutHere)), cutHere > 0 && " (এবারসহ)"), r && r.units > 0 && r.noRate && React.createElement("span", {
+  }), hist.last ? React.createElement(React.Fragment, null, hist.n ? React.createElement(React.Fragment, null, "এ সপ্তাহে ", React.createElement("b", null, bn(hist.n) + " বার"), " · মোট ", React.createElement("b", null, money(hist.sum))) : "এ সপ্তাহে এখনো নেননি", " · শেষবার ", React.createElement("b", null, money(hist.last.amt)), " (" + advWhen(hist.last) + ")") : "আগে কখনো অগ্রিম নেননি"), r && r.units > 0 && !r.noRate && React.createElement(React.Fragment, null, "এ সপ্তাহে আয় ", React.createElement("b", null, money(r.gross)), r.adv > 0 && React.createElement(React.Fragment, null, " · আগের অগ্রিম/কিস্তি কাটা ", React.createElement("b", null, money(r.adv))), " · ", r.net - cutHere < 0 ? React.createElement("span", {
+    className: "warn-t",
+    "data-adv-over": true
+  }, "মজুরির চেয়ে ", React.createElement("b", null, money(cutHere - r.net)), " বেশি হলো — সপ্তাহ শেষে বাড়তিটা ধারের খাতায় যাবে") : React.createElement(React.Fragment, null, "বেতনে পাবেন ", React.createElement("b", {
+    className: "ok-t"
+  }, money(r.net - cutHere)), cutHere > 0 && " (এবারসহ)")), r && r.units > 0 && r.noRate && React.createElement("span", {
     className: "warn-t"
   }, "\u09B0\u09C7\u099F \u09AC\u09B8\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0986\u09AF\u09BC \u09B9\u09BF\u09B8\u09BE\u09AC \u0995\u09B0\u09BE \u09AF\u09BE\u099A\u09CD\u099B\u09C7 \u09A8\u09BE"), (!r || r.units === 0) && React.createElement("span", {
     className: "muted"
@@ -11524,7 +11969,7 @@ function AdvForm({
   }, React.createElement(Icon, {
     n: "warn",
     s: 16
-  }), React.createElement("span", null, "আগের ধার বাকি ", React.createElement("b", null, money(loanW.now)), loanW.due > 0 ? " (বকেয়া " + money(loanW.due) + ")" : "", loanW.recentMiss > 0 ? " · শেষ ৪ সপ্তাহে " + bn(loanW.recentMiss) + " বার কিস্তি পুরো দেননি" : "", loanW.last ? " · শেষ কিস্তি " + payDay(loanW.last) : "")), React.createElement("div", {
+  }), React.createElement("span", null, "আগের ধার বাকি ", React.createElement("b", null, money(loanW.now)), loanW.due > 0 ? " (বকেয়া " + money(loanW.due) + ")" : "", loanW.recentMiss > 0 ? " · শেষ ৪ সপ্তাহে " + bn(loanW.recentMiss) + " বার পুরো শোধ করেননি" : "", loanW.last && loanW.owed > 0 ? " · শেষ কিস্তি " + payDay(loanW.last) : "")), React.createElement("div", {
     className: "adv-grid"
   }, React.createElement(Field, {
     label: "\u099F\u09BE\u0995\u09BE"
@@ -11580,23 +12025,31 @@ function AdvForm({
     onChange: e => setT(e.target.value)
   }))), wk.id !== curWk.id && React.createElement("div", {
     className: "warn-t sm adv-wk"
-  }, "এই অগ্রিম " + weekLabel(wk, {
+  }, (kind === "loan" ? "এই ধার " : "এই অগ্রিম ") + weekLabel(wk, {
     short: true
-  }) + " সপ্তাহের হিসাবে যাবে, চলতি সপ্তাহে নয়।", pin && paidWks[wk.id] ? " সেই সপ্তাহের বেতন পরিশোধিত চিহ্নিত — প্রদেয় বদলে যাবে।" : "")), React.createElement(PlanPick, {
-    amt: a,
-    baseWk: wk.id,
-    v: pv,
-    setV: setPv,
-    s: ctx.s,
-    paidWks: paidWks
-  }), React.createElement("button", {
+  }) + " সপ্তাহের তারিখে লেখা হবে, চলতি সপ্তাহে নয়।")), React.createElement(Field, {
+    label: "কী হিসেবে দিচ্ছেন"
+  }, React.createElement(Seg, {
+    value: kind,
+    onChange: v => !wkPaid && setKind(v),
+    options: [{
+      v: "adv",
+      l: "অগ্রিম"
+    }, {
+      v: "loan",
+      l: "ধার"
+    }]
+  })), React.createElement("div", {
+    className: "muted sm kind-note",
+    "data-kind-note": kind
+  }, wkPaid ? "এই সপ্তাহের বেতন দেওয়া হয়ে গেছে — তাই এটা ধার হিসেবে যাবে। বেতন থেকে কাটা হবে না, পরের সপ্তাহের বেতনের সময় অ্যাপ শোধের কথা জিজ্ঞেস করবে।" : kind === "adv" ? payDay(wk.id) + "-এর বেতন থেকে কাটা হবে।" : "বেতন থেকে কাটা হবে না — আলাদা খাতায় থাকবে। পরের সপ্তাহের বেতনের সময় অ্যাপ জিজ্ঞেস করবে শোধ করলেন কিনা।"), React.createElement("button", {
     className: "btn primary block",
     disabled: !ok,
     onClick: save
   }, React.createElement(Icon, {
     n: "check",
     s: 18
-  }), " ", !pin ? "কর্মী বাছুন" : a > 0 ? name + "-কে " + money(a) + (pv.mode === "inst" ? " ধার দিন" : " অগ্রিম দিন") : "টাকার পরিমাণ লিখুন"));
+  }), " ", !pin ? "কর্মী বাছুন" : a > 0 ? name + "-কে " + money(a) + (kind === "loan" ? " ধার দিন" : " অগ্রিম দিন") : "টাকার পরিমাণ লিখুন"));
 }
 function advTag(x, st) {
   const t = advTag0(x, st);
@@ -11669,7 +12122,7 @@ function AdvLedger({
       className: "l-cnt"
     }, cnt) : null), React.createElement("span", {
       className: "l-amt"
-    }, React.createElement("b", null, cut > 0 ? money(cut) : "—"), cut !== total && React.createElement("small", null, cut > 0 ? "মোট " + money(total) : money(total) + " পরে")), act && open && x.it && React.createElement("button", {
+    }, React.createElement("b", null, cut > 0 ? money(cut) : "—"), cut !== total && React.createElement("small", null, cut > 0 ? "মোট " + money(total) : money(total) + " পরে")), !ctx.s.loanFrom && act && open && x.it && React.createElement("button", {
       className: "icon-btn sm" + (x.it.missed ? " warn" : ""),
       onClick: () => open({
         t: "advcut",
@@ -11681,7 +12134,7 @@ function AdvLedger({
     }, React.createElement(Icon, {
       n: "cash",
       s: 16
-    })), act && open && React.createElement("button", {
+    })), !ctx.s.loanFrom && act && open && React.createElement("button", {
       className: "icon-btn sm",
       onClick: () => open({
         t: "advplan",
@@ -11729,7 +12182,7 @@ function AdvLedger({
     className: "l-who"
   }, React.createElement("small", null, cutSum !== takenSum ? "এ সপ্তাহে দেওয়া " + money(takenSum) + " · বেতন থেকে কাটা " + money(cutSum) : bn(list.length) + "টি অগ্রিম")), React.createElement("b", {
     className: "l-amt"
-  }, money(cutSum)), act && open && React.createElement("span", {
+  }, money(cutSum)), !ctx.s.loanFrom && act && open && React.createElement("span", {
     className: "icon-sp"
   }), act && React.createElement("span", {
     className: "icon-sp"
@@ -11876,6 +12329,16 @@ function AdvSheet({
     ctx: ctx,
     list: list,
     act: act,
+    open: open
+  }), React.createElement("div", {
+    className: "sec-title"
+  }, "এই সপ্তাহের ধার"), React.createElement(LoanWeekList, {
+    ctx: ctx,
+    wk: wk,
+    act: act,
+    empty: "এই সপ্তাহে কাউকে ধার দেওয়া হয়নি।"
+  }), React.createElement(LoanTable, {
+    ctx: ctx,
     open: open
   }), React.createElement(DueTable, {
     ctx: ctx,
@@ -12063,7 +12526,13 @@ function ActiveSwitch({
     type: "button",
     className: "link sm",
     onClick: collapse
-  }, "\u09AC\u09BE\u0995\u09BF\u099F\u09BE \u098F \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7\u09B0 \u09AC\u09C7\u09A4\u09A8\u09C7 \u0995\u09BE\u099F\u09C1\u09A8")), closed.length > 0 && React.createElement("div", {
+  }, "\u09AC\u09BE\u0995\u09BF\u099F\u09BE \u098F \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7\u09B0 \u09AC\u09C7\u09A4\u09A8\u09C7 \u0995\u09BE\u099F\u09C1\u09A8")), (() => {
+    const lb = RH.loanWeek(ctx, pin, curWk).bal;   // v3.69
+    return lb > 0 ? React.createElement("div", {
+      className: "owed-line warn",
+      "data-sw-loan": true
+    }, "ধার বাকি " + money(lb) + " — বেতন থেকে কাটা হয় না, বেতনের সময় শোধের কথা জিজ্ঞেস করবে।") : null;
+  })(), closed.length > 0 && React.createElement("div", {
     className: "sw-hist"
   }, "আগে নিষ্ক্রিয় ছিলেন: ", closed.map(p => fmtDate(p.from, {
     short: true
@@ -12395,8 +12864,14 @@ function ProfileSheet({
     pin: pin,
     w: w,
     vault: vault,
+    act: act,
+    org: ctx.s.org
+  })), !owner && React.createElement(LoanLedger, {
+    ctx: ctx,
+    pin: pin,
+    open: open,
     act: act
-  })), React.createElement("div", {
+  }), React.createElement("div", {
     className: "grid2 cols"
   }, React.createElement("div", null, React.createElement("div", {
     className: "sec-title"
@@ -12413,7 +12888,7 @@ function ProfileSheet({
     kind: "info sm"
   }, "\u09B8\u09BE\u09AE\u09A8\u09C7")))), React.createElement("div", null, React.createElement("div", {
     className: "sec-title"
-  }, "\u09B8\u09BE\u09AE\u09CD\u09AA\u09CD\u09B0\u09A4\u09BF\u0995 \u0985\u0997\u09CD\u09B0\u09BF\u09AE"), loans.length > 0 && !owner && React.createElement(LoanBook, {
+  }, "\u09B8\u09BE\u09AE\u09CD\u09AA\u09CD\u09B0\u09A4\u09BF\u0995 \u0985\u0997\u09CD\u09B0\u09BF\u09AE"), loans.length > 0 && !owner && !ctx.s.loanFrom && React.createElement(LoanBook, {
     ctx: ctx,
     loans: loans,
     loan: loanP,
@@ -12437,7 +12912,7 @@ function ProfileSheet({
       className: "ar-when"
     }, advWhen(a)), React.createElement("b", null, money(a.amt)), React.createElement("span", {
       className: "muted grow"
-    }, [RH.isDue(a) ? "বকেয়া আদায়" : "", pt, a.note && !RH.isDue(a) ? a.note : "", RH.advPlan(a, ctx.s).some(x => x.missed) ? "কিস্তি বাকি পড়েছে" : ""].filter(Boolean).join(" · ")), !owner && React.createElement("button", {
+    }, [RH.isDue(a) ? "বকেয়া আদায়" : "", pt, a.note && !RH.isDue(a) ? a.note : "", RH.advPlan(a, ctx.s).some(x => x.missed) ? "কিস্তি বাকি পড়েছে" : ""].filter(Boolean).join(" · ")), !owner && !ctx.s.loanFrom && React.createElement("button", {
       className: "icon-btn sm",
       onClick: () => open({
         t: "advplan",
@@ -13333,14 +13808,31 @@ function IdCardSheet({
   printJob,
   go
 }) {
-  const all = activePins(ctx);
-  const [sel, setSel] = useState(() => pre && pre.length ? pre : all);
-  const tog = p => setSel(sel.indexOf(p) >= 0 ? sel.filter(x => x !== p) : sel.concat([p]).sort((a, b) => all.indexOf(a) - all.indexOf(b)));
-  const first = sel[0] || all[0];
+  // v3.71: কার ছাপবেন বাছুন — শুরুতে কেউ বাছা নয় (কর্মীর পাতা থেকে এলে সেই কর্মী বাছা); খোঁজা, বিভাগ ধরে বাছা, প্রিন্টে জন ও পাতার সংখ্যা
+  const base = activePins(ctx);
+  const all = base.concat((pre || []).filter(p => ctx.workers[p] && base.indexOf(p) < 0));
+  const [sel, setSel] = useState(() => (pre || []).filter(p => ctx.workers[p]));
+  const [q, setQ] = useState("");
+  const ord = list => list.slice().sort((a, b) => all.indexOf(a) - all.indexOf(b));
+  const tog = p => setSel(ord(sel.indexOf(p) >= 0 ? sel.filter(x => x !== p) : sel.concat([p])));
+  const nm = p => RH.workerName(ctx.workers[p], p);
+  const qn = q.trim().toLowerCase();
+  const shown = !qn ? all : all.filter(p => nm(p).toLowerCase().indexOf(qn) >= 0 || String(p) === qn || bn(p).indexOf(qn) >= 0 || (phonesOf(ctx.workers[p])[0] || {
+    n: ""
+  }).n.indexOf(qn) >= 0);
+  const depts = DEPTS.filter(d => all.some(p => RH.deptOf(ctx.workers[p]) === d));
+  const inDept = d => all.filter(p => RH.deptOf(ctx.workers[p]) === d);
+  const deptAll = d => inDept(d).every(p => sel.indexOf(p) >= 0);
+  const togDept = d => {
+    const l = inDept(d);
+    setSel(ord(deptAll(d) ? sel.filter(p => l.indexOf(p) < 0) : sel.concat(l.filter(p => sel.indexOf(p) < 0))));
+  };
+  const first = sel[0];
   const noPhoto = sel.filter(p => !PHOTOS[p]).length;
+  const pages = Math.ceil(sel.length / 5);
   return React.createElement(Sheet, {
-    title: "\u0986\u0987\u09A1\u09BF \u0995\u09BE\u09B0\u09CD\u09A1 \u09AA\u09CD\u09B0\u09BF\u09A8\u09CD\u099F",
-    sub: "A4 \u0995\u09BE\u0997\u099C\u09C7 \u09AA\u09CD\u09B0\u09A4\u09BF \u09AA\u09BE\u09A4\u09BE\u09AF\u09BC \u09EB \u099C\u09A8 \u2014 \u09B8\u09BE\u09AE\u09A8\u09C7 \u0993 \u09AA\u09C7\u099B\u09A8\u09C7 \u09AA\u09BE\u09B6\u09BE\u09AA\u09BE\u09B6\u09BF; \u0995\u09C7\u099F\u09C7 \u09AD\u09BE\u0981\u099C \u0995\u09B0\u09C7 \u09B2\u09CD\u09AF\u09BE\u09AE\u09BF\u09A8\u09C7\u099F \u0995\u09B0\u09C1\u09A8",
+    title: "আইডি কার্ড প্রিন্ট",
+    sub: "A4 কাগজে প্রতি পাতায় ৫ জন — সামনে ও পেছনে পাশাপাশি; কেটে ভাঁজ করে ল্যামিনেট করুন",
     onClose: close,
     foot: React.createElement("button", {
       className: "btn primary",
@@ -13348,12 +13840,13 @@ function IdCardSheet({
       onClick: () => printJob({
         t: "idcards",
         pins: sel
-      })
+      }),
+      "data-idc-print": true
     }, React.createElement(Icon, {
       n: "print",
       s: 16
-    }), " প্রিন্ট (", bn(sel.length), " জন)")
-  }, first && React.createElement("div", {
+    }), sel.length ? " প্রিন্ট (" + bn(sel.length) + " জন · " + bn(pages) + " পাতা)" : " আগে কর্মী বাছুন")
+  }, first ? React.createElement("div", {
     className: "idc-preview"
   }, React.createElement(IdCard, {
     w: ctx.workers[first],
@@ -13367,23 +13860,58 @@ function IdCardSheet({
     s: ctx.s,
     side: "back",
     today: ctx.today
-  })), noPhoto > 0 && React.createElement("div", {
+  })) : React.createElement("div", {
+    className: "note sm"
+  }, "নিচের তালিকা থেকে যাঁদের কার্ড ছাপবেন তাঁদের বাছুন — বিভাগের নাম চাপলে সেই বিভাগের সবাই বাছা হবে।"), noPhoto > 0 && React.createElement("div", {
     className: "note sm warnish"
   }, bn(noPhoto), " জনের ছবি নেই — তাঁদের কার্ডে নামের প্রথম অক্ষর থাকবে। কর্মীর পাতা থেকে ছবি তুলে নিন।"), React.createElement("div", {
     className: "note sm"
   }, "প্রতিষ্ঠানের নাম, ঠিকানা আর ফোন সেটিংস থেকে বদলানো যায়। ", React.createElement("button", {
     className: "link sm",
     onClick: () => go("settings")
-  }, "\u09B8\u09C7\u099F\u09BF\u0982\u09B8\u09C7 \u09AF\u09BE\u09A8")), !pre && React.createElement(React.Fragment, null, React.createElement("div", {
+  }, "সেটিংসে যান")), React.createElement("div", {
+    className: "bar-row"
+  }, React.createElement("label", {
+    className: "search grow"
+  }, React.createElement(Icon, {
+    n: "search",
+    s: 18
+  }), React.createElement("input", {
+    type: "search",
+    value: q,
+    placeholder: "নাম বা আইডি দিয়ে খুঁজুন",
+    onChange: e => setQ(e.target.value),
+    "aria-label": "কর্মী খুঁজুন",
+    "data-idc-q": true
+  }))), depts.length > 0 && React.createElement("div", {
+    className: "chips-row",
+    "data-idc-depts": true
+  }, depts.map(d => React.createElement("button", {
+    key: d,
+    type: "button",
+    className: "fchip" + (deptAll(d) ? " on" : ""),
+    onClick: () => togDept(d),
+    "data-idc-dept": d
+  }, React.createElement(DeptDot, {
+    k: d
+  }), d, React.createElement("small", null, bn(inDept(d).length))))), React.createElement("div", {
     className: "bar-row"
   }, React.createElement("b", {
-    className: "grow"
-  }, "\u0995\u09BE\u09B0 \u0995\u09BE\u09B0\u09CD\u09A1 \u099B\u09BE\u09AA\u09AC\u09C7\u09A8"), React.createElement("button", {
+    className: "grow",
+    "data-idc-count": sel.length
+  }, sel.length ? bn(sel.length) + " জন বাছা" : "কার কার্ড ছাপবেন"), sel.length > 0 && React.createElement("button", {
     className: "btn sm ghost",
-    onClick: () => setSel(sel.length === all.length ? [] : all)
-  }, sel.length === all.length ? "সব বাদ" : "সবাই")), React.createElement("div", {
+    onClick: () => setSel([]),
+    "data-idc-none": true
+  }, "সব বাদ"), sel.length < all.length && React.createElement("button", {
+    className: "btn sm ghost",
+    onClick: () => setSel(all.slice()),
+    "data-idc-all": true
+  }, "সবাই")), React.createElement("div", {
     className: "card list"
-  }, all.map(p => {
+  }, shown.length === 0 && React.createElement("div", {
+    className: "muted sm pad"
+  }, "কেউ পাওয়া যায়নি"), shown.map(p => {
     const x = ctx.workers[p];
     return React.createElement("label", {
       key: p,
@@ -13391,7 +13919,8 @@ function IdCardSheet({
     }, React.createElement("input", {
       type: "checkbox",
       checked: sel.indexOf(p) >= 0,
-      onChange: () => tog(p)
+      onChange: () => tog(p),
+      "data-idc-pick": p
     }), React.createElement(Avatar, {
       name: RH.workerName(x, p),
       pin: p,
@@ -13403,7 +13932,7 @@ function IdCardSheet({
     }, RH.workerName(x, p)), React.createElement("span", {
       className: "row-sub"
     }, "আইডি ", bn(p), RH.deptOf(x) ? " · " + RH.deptOf(x) : "", !PHOTOS[p] ? " · ছবি নেই" : "")));
-  }))));
+  })));
 }
 function PrintArea({
   job,
@@ -13433,7 +13962,9 @@ function PrintArea({
       className: "ptable"
     }, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "\u09A4\u09BE\u09B0\u09BF\u0996"), React.createElement("th", null, "\u09B8\u09AE\u09AF\u09BC"), React.createElement("th", null, "\u098F \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7 \u0995\u09BE\u099F\u09BE"), React.createElement("th", null, "\u09AC\u09BF\u09AC\u09B0\u09A3"))), React.createElement("tbody", null, al.slice().sort(advSort).reverse().map(x => React.createElement("tr", {
       key: x.id
-    }, React.createElement("td", null, fmtShort(x.d)), React.createElement("td", null, advClock(x)), React.createElement("td", null, x.cut > 0 ? money(x.cut) : "—"), React.createElement("td", null, [x.total !== x.cut ? "মোট " + money(x.total) : "", advTag(x, s), x.note || ""].filter(Boolean).join(" · "))))))), owed.sum > 0 && React.createElement("p", null, "অগ্রিমের বাকি: ", money(owed.sum), " — পরের সপ্তাহগুলোতে কাটা হবে (শেষ কিস্তি " + payDay(owed.last) + ")"), React.createElement("h3", null, "প্রদেয়: ", money(r.net)), T && T.L.pin !== String(job.pin) && React.createElement("p", null, T.L.name + " মিস্ত্রির দলে — এই টাকা মিস্ত্রির হাতে বুঝিয়ে দেওয়া হবে।"), T && T.L.pin === String(job.pin) && React.createElement(React.Fragment, null, React.createElement("p", null, "\u09A6\u09B2\u09C7\u09B0 \u099F\u09BE\u0995\u09BE (\u09AE\u09BF\u09B8\u09CD\u09A4\u09CD\u09B0\u09BF\u09B0 \u09B9\u09BE\u09A4\u09C7):"), React.createElement("table", {
+    }, React.createElement("td", null, fmtShort(x.d)), React.createElement("td", null, advClock(x)), React.createElement("td", null, x.cut > 0 ? money(x.cut) : "—"), React.createElement("td", null, [x.total !== x.cut ? "মোট " + money(x.total) : "", advTag(x, s), x.note || ""].filter(Boolean).join(" · "))))))), owed.sum > 0 && React.createElement("p", null, "অগ্রিমের বাকি: ", money(owed.sum), " — পরের সপ্তাহগুলোতে কাটা হবে (শেষ কিস্তি " + payDay(owed.last) + ")"), React.createElement("h3", null, "প্রদেয়: ", money(r.net)), loanLines(r).slice(1).map((x, i) => React.createElement("p", {
+      key: "ln" + i
+    }, x.trim())), T && T.L.pin !== String(job.pin) && React.createElement("p", null, T.L.name + " মিস্ত্রির দলে — এই টাকা মিস্ত্রির হাতে বুঝিয়ে দেওয়া হবে।"), T && T.L.pin === String(job.pin) && React.createElement(React.Fragment, null, React.createElement("p", null, "\u09A6\u09B2\u09C7\u09B0 \u099F\u09BE\u0995\u09BE (\u09AE\u09BF\u09B8\u09CD\u09A4\u09CD\u09B0\u09BF\u09B0 \u09B9\u09BE\u09A4\u09C7):"), React.createElement("table", {
       className: "ptable"
     }, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "\u09A8\u09BE\u09AE"), React.createElement("th", null, "\u09AA\u09A6"), React.createElement("th", null, "\u09B9\u09BE\u099C\u09BF\u09B0\u09BE"), React.createElement("th", null, "\u09AE\u099C\u09C1\u09B0\u09BF"), React.createElement("th", null, "\u0985\u0997\u09CD\u09B0\u09BF\u09AE"), React.createElement("th", null, "\u09AA\u09CD\u09B0\u09A6\u09C7\u09AF\u09BC"))), React.createElement("tbody", null, T.tm.map(x => React.createElement("tr", {
       key: x.pin
@@ -13500,6 +14031,74 @@ function PrintArea({
         colSpan: 4
       }, "\u098F \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7 \u0995\u09BE\u099F\u09BE \u09AE\u09CB\u099F"), React.createElement("td", null, money(al.reduce((t, x) => t + x.cut, 0))), React.createElement("td", null)))));
     })());
+  }
+  if (job.t === "mgrsheet") {
+    // v3.73: ম্যানেজারের সাপ্তাহিক শীট — হাজিরা অ্যাপ হিসাব দেয়; ম্যানেজার হাতে লেখে কত দিলেন আর ধার কত শোধ নিলেন; পরে অ্যাপে তোলা হয়
+    const wk = RH.weekOf(job.weekId, s);
+    const rep = RH.weekReport(ctx, wk, job.dept);
+    const ask = p => RH.loanWeek(ctx, p, wk.id).ask;
+    let sn = 0;
+    const tot = {
+      gross: 0,
+      adv: 0,
+      due: 0,
+      loan: 0
+    };
+    const groups = rep.groups.map(g => ({
+      key: g.key,
+      label: g.label,
+      rows: g.rows.filter(r => !r.paid && (!r.idle || ask(r.pin) > 0)).map(r => ({
+        r,
+        loan: ask(r.pin)
+      }))
+    })).filter(g => g.rows.length);
+    groups.forEach(g => g.rows.forEach(x => {
+      tot.gross += x.r.noRate ? 0 : x.r.gross;
+      tot.adv += x.r.adv;
+      tot.due += Math.max(0, x.r.net);
+      tot.loan += x.loan;
+    }));
+    const done = rep.rows.filter(r => r.paid).length;
+    return React.createElement("div", {
+      className: "print-area land",
+      "data-mgr-print": true
+    }, React.createElement("h2", null, "রূপালী ফার্নিচার — সাপ্তাহিক বেতন শীট (ম্যানেজারের জন্য)"), React.createElement("p", null, weekLabel(wk), " · ", deptLabel(job.dept), " · বেতন দেওয়ার দিন ", payDay(wk.id), " · ছাপা ", bn(nowIso())), React.createElement("table", {
+      className: "ptable mgr"
+    }, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "ক্র."), React.createElement("th", null, "আইডি"), React.createElement("th", null, "নাম"), React.createElement("th", null, "হাজিরা"), React.createElement("th", null, "মজুরি"), React.createElement("th", null, "অগ্রিম কাটা"), React.createElement("th", null, "আগের বাকি"), React.createElement("th", null, "দেওয়ার কথা"), React.createElement("th", null, "ধার বাকি"), React.createElement("th", {
+      className: "fill"
+    }, "দিলেন ৳"), React.createElement("th", {
+      className: "fill"
+    }, "ধার শোধ নিলেন ৳"), React.createElement("th", {
+      className: "fill"
+    }, "সই"))), React.createElement("tbody", null, groups.map(g => React.createElement(Fragment, {
+      key: g.key || "-"
+    }, React.createElement("tr", {
+      className: "pgrp"
+    }, React.createElement("td", {
+      colSpan: 12
+    }, g.label)), g.rows.map(({
+      r,
+      loan
+    }) => {
+      sn++;
+      return React.createElement("tr", {
+        key: r.pin
+      }, React.createElement("td", null, bn(sn)), React.createElement("td", null, bn(r.pin)), React.createElement("td", null, (r.lead ? "↳ " : "") + r.name), React.createElement("td", null, units(r.units)), React.createElement("td", null, r.noRate ? "রেট নেই" : money(r.gross)), React.createElement("td", null, r.adv ? "−" + money(r.adv) : ""), React.createElement("td", null, r.carry ? (r.carry > 0 ? "+" : "−") + money(Math.abs(r.carry)) : ""), React.createElement("td", null, r.net < 0 ? React.createElement("span", null, "০ ", React.createElement("small", null, "(বাড়তি ", money(-r.net), " ধার)")) : React.createElement("b", null, money(r.net))), React.createElement("td", null, loan ? money(loan) : ""), React.createElement("td", {
+        className: "fill"
+      }), React.createElement("td", {
+        className: "fill"
+      }), React.createElement("td", {
+        className: "fill sigcell"
+      }));
+    }))), React.createElement("tfoot", null, React.createElement("tr", {
+      className: "tot"
+    }, React.createElement("td", {
+      colSpan: 4
+    }, "মোট (", bn(sn), " জন)"), React.createElement("td", null, money(tot.gross)), React.createElement("td", null, tot.adv ? "−" + money(tot.adv) : ""), React.createElement("td", null), React.createElement("td", null, money(tot.due)), React.createElement("td", null, tot.loan ? money(tot.loan) : ""), React.createElement("td", null), React.createElement("td", null), React.createElement("td", null))))), React.createElement("p", {
+      className: "pnote"
+    }, "দেওয়ার কথা = মজুরি − অগ্রিম কাটা ± আগের সপ্তাহের বাকি। ধার বেতন থেকে কাটা হয় না — যতটা শোধ নিলেন ডানের ঘরে লিখুন। ", done ? bn(done) + " জনের বেতন আগেই দেওয়া হয়ে গেছে, তাঁরা এই শীটে নেই। " : "", "এই শীট ভরে মালিককে দিন, মালিক হাজিরা অ্যাপে তুলে নেবেন।"), React.createElement("p", {
+      className: "pnote"
+    }, "ম্যানেজারের নাম ও সই: ____________________    তারিখ: ____________"));
   }
   if (job.t === "idcards") {
     const pins = (job.pins || []).filter(p => ctx.workers[p]);
@@ -13704,6 +14303,12 @@ function PaySheet({
   });
   const [amtS, setAmtS] = useState(null);
   const [busy, setBusy] = useState(false);
+  // v3.68: ধার — বেতন থেকে কাটা হয় না; বেতনের সময় জিজ্ঞেস: পরিশোধ / অপরিশোধ / আংশিক (আগে থেকে কিছু বাছা নয়)
+  const lw = RH.loanWeek(ctx, pin, wk.id);
+  const ask = lw.ask;
+  const [lsel, setLsel] = useState(() => lw.ans ? lw.got >= lw.ask ? "full" : lw.got > 0 ? "part" : "none" : null);
+  const [lpart, setLpart] = useState(() => lw.ans && lw.got > 0 && lw.got < lw.ask ? String(lw.got) : "");
+  const [lok, setLok] = useState(() => !!(lw.ans && lw.got > 0 && lw.got < lw.ask));
   if (!r) return React.createElement(Sheet, {
     title: "পরিশোধ",
     onClose: close
@@ -13725,15 +14330,23 @@ function PaySheet({
     const g = gotOf(x);
     return t + (g == null ? 0 : x.it.got - g);
   }, 0);
-  const due = r.net + delta;
-  const amt0 = p ? RH.payAmt(p) : Math.max(0, due);
+  const due0 = r.net + delta;
+  const excess = due0 < 0 ? -due0 : 0;   // v3.68: অগ্রিম বেতনের চেয়ে বেশি — বাড়তিটা ধারে
+  const due = Math.max(0, due0);
+  const amt0 = p ? RH.payAmt(p) : due;
   const amt = amtS == null ? amt0 : num(amtS);
   const left = amt == null ? 0 : due - amt;
+  const needLoan = ask > 0;
+  const lpn = num(lpart);
+  const lpBad = lpn == null || lpn <= 0 || lpn >= ask;
+  const lgot = !needLoan ? 0 : lsel === "full" ? ask : lsel === "none" ? 0 : lsel === "part" && lok && !lpBad ? lpn : null;
+  const loanOk = !needLoan || lgot != null;
+  const lchanged = needLoan && (!lw.ans || lgot !== lw.got);
   const plainAdv = r.advList.filter(x => !payCutOf(x)).reduce((t, x) => t + x.amt, 0);
   const loan = RH.loanOf(ctx, pin, wk.id);
   const changed = cuts.filter(x => gotOf(x) !== x.it.got);
-  const same = !!p && !changed.length && amt === RH.payAmt(p) && Math.round(+p.net || 0) === due;
-  const ok = !busy && !badCut && amt != null && !(r.noRate && !p) && !same;
+  const same = !!p && !changed.length && amt === RH.payAmt(p) && Math.round(+p.net || 0) === due && !lchanged;
+  const ok = !busy && !badCut && amt != null && loanOk && !(r.noRate && !p) && !same;
   const save = () => {
     if (!ok) return;
     setBusy(true);
@@ -13745,7 +14358,12 @@ function PaySheet({
         a: x,
         it: x.it,
         got: gotOf(x)
-      }))
+      })),
+      loan: needLoan ? {
+        got: lgot,
+        bal: ask
+      } : null,
+      excess
     }).then(res => {
       setBusy(false);
       if (res !== false) close();
@@ -13771,13 +14389,65 @@ function PaySheet({
       disabled: !ok,
       onClick: save,
       "data-pay-save": true
-    }, p ? "সংরক্ষণ" : amt != null ? money(amt) + " দিলাম" : "দিলাম"))
-  }, p && React.createElement("div", {
+    }, needLoan && lgot == null ? "আগে ধারের উত্তর দিন" : p ? "সংরক্ষণ" : amt != null ? money(amt) + " দিলাম" : "দিলাম"))
+  }, needLoan && React.createElement("div", {
+    className: "pay-loanq" + (lgot != null ? " done" : ""),
+    "data-loan-q": true
+  }, React.createElement("div", {
+    className: "lq-h"
+  }, "ধার বাকি ", React.createElement("b", null, money(ask)), " — এ সপ্তাহে শোধ করেছেন?", React.createElement("span", {
+    className: "lq-sub"
+  }, "ধার বেতন থেকে কাটা হয় না — বেতন পুরোটাই দেবেন, শোধের হিসাব আলাদা লেখা থাকবে।")), React.createElement("div", {
+    className: "lq-btns"
+  }, [["full", "পরিশোধ"], ["none", "অপরিশোধ"], ["part", "আংশিক"]].map(([v, l]) => React.createElement("button", {
+    key: v,
+    type: "button",
+    className: "lq-b " + v + (lsel === v ? " on" : ""),
+    onClick: () => {
+      setLsel(v);
+      if (v !== "part") setLok(false);
+    },
+    "data-lq": v
+  }, l))), lsel === "part" && (lok && !lpBad ? React.createElement("div", {
+    className: "lq-note ok-t"
+  }, "✓ ", money(lpn), " শোধ লেখা হলো · ", React.createElement("button", {
+    className: "link sm",
+    onClick: () => setLok(false)
+  }, "বদলান")) : React.createElement("div", {
+    className: "lq-part"
+  }, React.createElement("span", {
+    className: "amt-row sm"
+  }, React.createElement("span", {
+    className: "cur"
+  }, "৳"), React.createElement("input", {
+    className: "amt",
+    type: "text",
+    inputMode: "numeric",
+    value: lpart,
+    placeholder: "০",
+    "aria-label": "কত শোধ করলেন",
+    onChange: e => {
+      setLpart(e.target.value);
+      setLok(false);
+    },
+    onKeyDown: e => e.key === "Enter" && !lpBad && setLok(true),
+    "data-lq-amt": true
+  })), React.createElement("button", {
+    className: "btn sm primary",
+    disabled: lpBad,
+    onClick: () => setLok(true),
+    "data-lq-ok": true
+  }, "ঠিক আছে"))), lsel === "part" && !lok && lpart && lpBad && React.createElement("div", {
+    className: "bad-t lq-note"
+  }, "০-এর বেশি আর " + money(ask) + "-এর কম লিখুন"), lgot != null && React.createElement("div", {
+    className: "lq-note",
+    "data-lq-res": lgot
+  }, lgot >= ask ? "পুরো " + money(ask) + " শোধ — ধার শেষ।" : lgot > 0 ? money(lgot) + " শোধ — " + money(ask - lgot) + " বাকি থাকবে, পরের সপ্তাহে আবার জিজ্ঞেস করবে।" : "এ সপ্তাহে শোধ হলো না — " + money(ask) + " বাকি থাকবে, পরের সপ্তাহে আবার জিজ্ঞেস করবে।")), p && React.createElement("div", {
     className: "note sm" + (RH.payLeft(p) > 0 ? " warnish" : ""),
     "data-pay-done": true
   }, "আগে পরিশোধিত: দেওয়া ", React.createElement("b", null, money(RH.payAmt(p))), RH.payLeft(p) > 0 ? " · বাকি " + money(RH.payLeft(p)) : RH.payLeft(p) < 0 ? " · " + money(-RH.payLeft(p)) + " বেশি" : "", p.at ? " · " + fmtDate(String(p.at).slice(0, 10), {
     short: true
-  }) : "", p && amt != null && amt < due && React.createElement("div", {
+  }) : "", Array.isArray(p.late) && p.late.length ? " · পরে দেওয়া: " + p.late.map(x => fmtShort(x.d) + " " + money(x.a)).join(", ") : "", p && amt != null && amt < due && React.createElement("div", {
     className: "note-btns"
   }, React.createElement("button", {
     className: "btn sm ok",
@@ -13836,7 +14506,7 @@ function PaySheet({
     }, "০-এর বেশি আর " + money(x.it.amt) + "-এর কম লিখুন") : g < x.it.amt ? React.createElement("div", {
       className: "warn-t note-s"
     }, money(x.it.amt - g) + " বকেয়ায় যাবে — পরে যেকোনো সপ্তাহে কাটতে পারবেন") : null);
-  }), r.carry !== 0 && line(r.carry > 0 ? "আগের সপ্তাহের বাকি বেতন" : "আগের সপ্তাহে বেশি দেওয়া", (r.carry > 0 ? "+" : "−") + money(Math.abs(r.carry)), r.carry > 0 ? "pos" : "neg"), line("প্রদেয়", money(due), "tot")), React.createElement("div", {
+  }), r.carry !== 0 && line(r.carry > 0 ? "আগের সপ্তাহের বাকি বেতন" : "আগের সপ্তাহে বেশি দেওয়া", (r.carry > 0 ? "+" : "−") + money(Math.abs(r.carry)), r.carry > 0 ? "pos" : "neg"), excess > 0 && line("অগ্রিম বেতনের চেয়ে বেশি", money(excess), "neg", "এটুকু ধারে যাবে — বেতন থেকে কাটা হবে না"), line("প্রদেয়", money(due), "tot")), React.createElement("div", {
     className: "pay-give"
   }, React.createElement(Field, {
     label: "কত দিলেন"
@@ -13861,10 +14531,272 @@ function PaySheet({
   }, money(left) + " বাকি থাকবে — পরের সপ্তাহের প্রদেয়তে নিজে যোগ হবে।") : left < 0 ? React.createElement("div", {
     className: "warn-t note-s",
     "data-pay-left": left
-  }, money(-left) + " বেশি দিচ্ছেন — পরের সপ্তাহের প্রদেয় থেকে বাদ যাবে।") : null), loan.sum + delta > 0 && React.createElement("div", {
-    className: "pay-loan",
-    "data-pay-loan": true
-  }, "এরপর ধার বাকি ", React.createElement("b", null, money(loan.sum + delta)), loan.due + delta > 0 ? " (বকেয়া " + money(loan.due + delta) + ")" : "", loan.last ? " · শেষ কিস্তি " + payDay(loan.last) : ""));
+  }, money(-left) + " বেশি দিচ্ছেন — পরের সপ্তাহের প্রদেয় থেকে বাদ যাবে।") : null, amt != null && lgot > 0 && React.createElement("div", {
+    className: "pay-cash",
+    "data-pay-cash": true
+  }, amt >= lgot ? React.createElement(React.Fragment, null, "হাতে দেবেন ", React.createElement("b", null, money(amt - lgot)), " (বেতন " + money(amt) + " − ধার শোধ " + money(lgot) + ")") : React.createElement(React.Fragment, null, "কর্মী আপনাকে দেবেন ", React.createElement("b", null, money(lgot - amt)), " (ধার শোধ " + money(lgot) + " − বেতন " + money(amt) + ")"))), (() => {
+    const exOld = (ctx.loans || []).filter(l => l.id === "ex_" + pin + "_" + wk.id).reduce((t, l) => t + Math.round(+l.amt || 0), 0);
+    const later = lw.thisGive - exOld;
+    const after = Math.max(0, ask - (lgot || 0)) + later + excess + loan.owed + loan.due + delta;
+    return after > 0 ? React.createElement("div", {
+      className: "pay-loan",
+      "data-pay-loan": true
+    }, "এরপর ধার বাকি ", React.createElement("b", null, money(after)), later + excess > 0 ? " (এ সপ্তাহে নেওয়া " + money(later + excess) + " — পরের সপ্তাহে জিজ্ঞেস করবে)" : "") : null;
+  })());
+}
+/* v3.69: এই সপ্তাহে দেওয়া ধার — তারিখ, কাকে, কত; মোছা যায় */
+/* v3.74: আগের সপ্তাহের বাকি মজুরি — এ সপ্তাহের বেতনের আগে যেকোনো দিন দেওয়া যায় */
+function LateDueRow({
+  ctx,
+  pin,
+  wk,
+  carry,
+  act,
+  prevId
+}) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState(String(carry));
+  const [busy, setBusy] = useState(false);
+  const n = parseInt(toAscii(v).replace(/[^\d]/g, ""), 10);
+  const bad = isNaN(n) || n <= 0 || n > carry;
+  const name = RH.workerName(ctx.workers[pin], pin);
+  const pd = ctx.pay[prevId].p[pin];
+  const give = a => {
+    setBusy(true);
+    act.payLate(prevId, pin, a, name).then(() => {
+      setBusy(false);
+      setOpen(false);
+    });
+  };
+  return React.createElement("div", {
+    className: "lrow late-row",
+    "data-late-row": pin
+  }, React.createElement("span", {
+    className: "l-who"
+  }, React.createElement("b", null, name), React.createElement("small", null, weekLabel(RH.weekOf(prevId, ctx.s), {
+    short: true
+  }) + " সপ্তাহের বাকি" + (Array.isArray(pd.late) && pd.late.length ? " · আগে দিয়েছেন " + pd.late.map(x => fmtShort(x.d) + " " + money(x.a)).join(", ") : ""))), React.createElement("span", {
+    className: "l-amt"
+  }, React.createElement("b", null, money(carry))), !open && React.createElement("span", {
+    className: "late-btns"
+  }, React.createElement("button", {
+    className: "btn sm ok",
+    disabled: busy,
+    onClick: () => give(carry),
+    "data-late-full": pin
+  }, "পুরো দিলাম"), React.createElement("button", {
+    className: "btn sm",
+    onClick: () => setOpen(true),
+    "data-late-part": pin
+  }, "কিছু")), open && React.createElement("span", {
+    className: "late-btns"
+  }, React.createElement("span", {
+    className: "amt-row sm"
+  }, React.createElement("span", {
+    className: "cur"
+  }, "৳"), React.createElement("input", {
+    className: "amt",
+    type: "text",
+    inputMode: "numeric",
+    value: v,
+    onChange: e => setV(e.target.value),
+    onKeyDown: e => e.key === "Enter" && !bad && give(n),
+    "aria-label": "কত দিলেন",
+    "data-late-amt": pin
+  })), React.createElement("button", {
+    className: "btn sm primary",
+    disabled: bad || busy,
+    onClick: () => give(n),
+    "data-late-ok": pin
+  }, "দিলাম"), React.createElement("button", {
+    className: "btn sm ghost",
+    onClick: () => setOpen(false)
+  }, "না")));
+}
+function LateDueList({
+  ctx,
+  wk,
+  act,
+  filter
+}) {
+  const prevId = RH.weekOf(RH.addDays(wk.id, -7), ctx.s).id;
+  const pays = ctx.pay || {};
+  const thisPaid = p => !!(pays[wk.id] && pays[wk.id].p && pays[wk.id].p[p]);
+  const L = Object.keys(ctx.workers).filter(p => pays[prevId] && pays[prevId].p && pays[prevId].p[p] && RH.payLeft(pays[prevId].p[p]) > 0 && !thisPaid(p) && (!filter || filter(p))).sort((a, b) => a - b);
+  if (!L.length) return null;
+  return React.createElement("div", {
+    className: "card ledger",
+    "data-late-list": true
+  }, React.createElement("div", {
+    className: "ldh"
+  }, "আগের সপ্তাহের বাকি মজুরি — যেকোনো দিন দেওয়া যায়, না দিলে এ সপ্তাহের বেতনে যোগ হবে"), L.map(p => React.createElement(LateDueRow, {
+    key: p + RH.payLeft(pays[prevId].p[p]),
+    ctx: ctx,
+    pin: p,
+    wk: wk,
+    carry: RH.payLeft(pays[prevId].p[p]),
+    act: act,
+    prevId: prevId
+  })));
+}
+function LoanWeekList({
+  ctx,
+  wk,
+  act,
+  filter,
+  showName = true,
+  empty
+}) {
+  const l = (ctx.loans || []).filter(x => x && x.t !== "pay" && x.d >= wk.from && x.d <= wk.to && (!filter || filter(String(x.pin)))).sort((a, b) => (b.d + (b.tm || "")).localeCompare(a.d + (a.tm || "")));
+  if (!l.length) return empty ? React.createElement("div", {
+    className: "muted sm"
+  }, empty) : null;
+  return React.createElement("div", {
+    className: "card ledger",
+    "data-loan-week": true
+  }, React.createElement("div", {
+    className: "ldh"
+  }, "ধার — বেতন থেকে কাটা হয় না"), l.map(x => {
+    const w = ctx.workers[x.pin];
+    return React.createElement("div", {
+      key: x.id,
+      className: "lrow"
+    }, React.createElement("span", {
+      className: "l-when"
+    }, React.createElement("b", null, fmtShort(x.d)), React.createElement("small", null, advClock(Object.assign({}, x, {
+      t: x.tm || ""
+    })))), React.createElement("span", {
+      className: "l-who"
+    }, showName ? React.createElement("b", null, RH.workerName(w, x.pin)) : null, x.note ? React.createElement("small", null, x.note) : null, React.createElement("small", {
+      className: "l-tag"
+    }, x.src === "excess" ? "অগ্রিম বেতনের চেয়ে বেশি — নিজে থেকে ধারে" : x.src === "conv" ? "আগের নিয়মের কিস্তি থেকে" : "ধার")), React.createElement("span", {
+      className: "l-amt"
+    }, React.createElement("b", null, money(x.amt))), act && React.createElement("button", {
+      className: "icon-btn sm",
+      onClick: () => confirm(RH.workerName(w, x.pin) + " — " + money(x.amt) + " ধার (" + fmtShort(x.d) + ") মুছবেন?") && act.delLoan(x.id),
+      "aria-label": "মুছুন"
+    }, React.createElement(Icon, {
+      n: "trash",
+      s: 16
+    })));
+  }));
+}
+/* v3.69: সবার ধার — যাঁর বেশি তিনি আগে */
+function LoanTable({
+  ctx,
+  open
+}) {
+  const curWk = RH.weekOf(ctx.today, ctx.s).id;
+  const pins = {};
+  (ctx.loans || []).forEach(l => {
+    if (l && l.pin != null) pins[String(l.pin)] = 1;
+  });
+  const L = Object.keys(pins).map(pin => ({
+    pin,
+    name: RH.workerName(ctx.workers[pin], pin),
+    lw: RH.loanWeek(ctx, pin, curWk)
+  })).filter(x => x.lw.bal > 0).sort((a, b) => b.lw.bal - a.lw.bal || +a.pin - +b.pin);
+  if (!L.length) return null;
+  const tot = L.reduce((t, x) => t + x.lw.bal, 0);
+  return React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "sec-title"
+  }, "সবার ধার বাকি — ", React.createElement("span", {
+    className: "bad-t"
+  }, money(tot)), " (" + bn(L.length) + " জন)"), React.createElement("div", {
+    className: "card ledger",
+    "data-loan-table": true
+  }, L.map(x => React.createElement("button", {
+    key: x.pin,
+    className: "lrow tap",
+    onClick: () => open({
+      t: "profile",
+      pin: x.pin
+    })
+  }, React.createElement("span", {
+    className: "l-who"
+  }, React.createElement("b", null, x.name), React.createElement("small", null, "আইডি " + bn(x.pin) + (RH.loanMissN(ctx, x.pin, curWk) ? " · শেষ ৪ সপ্তাহে " + bn(RH.loanMissN(ctx, x.pin, curWk)) + " বার পুরো শোধ করেননি" : ""))), React.createElement("b", {
+    className: "l-amt bad-t"
+  }, money(x.lw.bal))))));
+}
+/* v3.69: কর্মীর ধার খাতা — কবে কত নিলেন, কোন সপ্তাহে শোধ করলেন / করলেন না / আংশিক, এখন বাকি কত */
+function LoanLedger({
+  ctx,
+  pin,
+  open,
+  act
+}) {
+  const [all, setAll] = useState(false);
+  const list = RH.loanList(ctx, pin).map(l => ({
+    l,
+    k: l.t === "pay" ? RH.weekOf(l.wk, ctx.s).to + " 99" : l.d + " " + (l.tm || "00")
+  })).sort((a, b) => a.k.localeCompare(b.k));
+  if (!list.length) return null;
+  let run = 0,
+    gave = 0,
+    back = 0;
+  const rows = list.map(({
+    l
+  }) => {
+    const a = Math.round(+l.amt || 0);
+    if (l.t === "pay") {
+      run -= a;
+      back += a;
+    } else {
+      run += a;
+      gave += a;
+    }
+    return {
+      l,
+      a,
+      run: Math.max(0, run)
+    };
+  }).reverse();
+  const bal = Math.max(0, run);
+  const shown = all ? rows : rows.slice(0, 8);
+  return React.createElement("div", {
+    className: "card pad loan-led",
+    "data-loan-ledger": true
+  }, React.createElement("div", {
+    className: "ll-h"
+  }, React.createElement("span", null, React.createElement("b", null, "ধার খাতা"), " · বেতন থেকে কাটা হয় না"), bal > 0 ? React.createElement("b", {
+    className: "bad-t"
+  }, "বাকি " + money(bal)) : React.createElement("b", {
+    className: "ok-t"
+  }, "সব শোধ ✓")), shown.map(({
+    l,
+    a,
+    run
+  }) => l.t === "pay" ? React.createElement("button", {
+    key: l.id,
+    type: "button",
+    className: "ll-r",
+    onClick: () => open({
+      t: "pay",
+      pin,
+      weekId: l.wk
+    })
+  }, React.createElement("span", null, React.createElement("em", {
+    className: a >= Math.round(+l.bal || 0) ? "ok-t" : a > 0 ? "warn-t" : "bad-t"
+  }, a >= Math.round(+l.bal || 0) ? "পরিশোধ ✓" : a > 0 ? "আংশিক শোধ" : "অপরিশোধ"), " · " + payDay(l.wk) + "-এর বেতনে", React.createElement("small", null, "তখন বাকি ছিল " + money(l.bal))), React.createElement("span", {
+    className: "ll-v"
+  }, React.createElement("b", null, a > 0 ? "−" + money(a) : "—"), React.createElement("small", null, "বাকি " + money(run)))) : React.createElement("div", {
+    key: l.id,
+    className: "ll-r"
+  }, React.createElement("span", null, React.createElement("em", null, "ধার নিলেন"), " · " + fmtShort(l.d), React.createElement("small", null, l.src === "excess" ? "অগ্রিম বেতনের চেয়ে বেশি — নিজে থেকে ধারে" : l.src === "conv" ? "আগের নিয়মের কিস্তি / বকেয়া থেকে" : l.note || "")), React.createElement("span", {
+    className: "ll-v"
+  }, React.createElement("b", null, "+" + money(a)), React.createElement("small", null, "বাকি " + money(run))), act && React.createElement("button", {
+    className: "icon-btn sm",
+    onClick: () => confirm(money(a) + " ধার (" + fmtShort(l.d) + ") মুছবেন?") && act.delLoan(l.id),
+    "aria-label": "মুছুন"
+  }, React.createElement(Icon, {
+    n: "trash",
+    s: 14
+  })))), rows.length > shown.length && React.createElement("button", {
+    className: "link sm",
+    onClick: () => setAll(true)
+  }, "আরো " + bn(rows.length - shown.length) + "টি দেখুন"), React.createElement("div", {
+    className: "ll-f"
+  }, "মোট নিয়েছেন " + money(gave) + " · শোধ করেছেন " + money(back) + (RH.loanMissN(ctx, pin, RH.weekOf(ctx.today, ctx.s).id) ? " · শেষ ৪ সপ্তাহে " + bn(RH.loanMissN(ctx, pin, RH.weekOf(ctx.today, ctx.s).id)) + " বার পুরো শোধ করেননি" : "")));
 }
 function DueSheet({
   ctx,
@@ -14035,6 +14967,7 @@ function useStore(db) {
   const [cmd, setCmd] = useState(null);
   const [adv, setAdv] = useState([]);
   const [pay, setPay] = useState({});
+  const [loans, setLoans] = useState([]);   // v3.67: ধারের খাতা
   const [photos, setPhotos] = useState({});
   const [warns, setWarns] = useState([]);
   const [vaultMeta, setVaultMeta] = useState(undefined);
@@ -14075,7 +15008,16 @@ function useStore(db) {
         m[d.id] = d.data();
       });
       setPay(m);
-    }, onErr), db.collection("att_photo").onSnapshot(q => {
+    }, onErr), db.collection("att_loan").onSnapshot(q => {
+      const l = [];
+      q.forEach(d => l.push(Object.assign({
+        id: d.id
+      }, d.data())));
+      setLoans(l);
+    }, e => {
+      console.warn("att_loan", e && (e.code || e.message));
+      setLoans([]);
+    }), db.collection("att_photo").onSnapshot(q => {
       const m = {};
       q.forEach(d => {
         const x = d.data();
@@ -14152,6 +15094,7 @@ function useStore(db) {
     cmd,
     adv,
     pay,
+    loans,
     photos,
     warns,
     vaultMeta,
@@ -14311,7 +15254,8 @@ function makeBook(ctx, w) {
     const p = r.paid;
     const gross = Math.round(p ? +p.gross || 0 : +r.gross || 0);
     const u = Math.round((p ? +p.units || 0 : +r.units || 0) * 100) / 100;
-    const a = Math.round(p ? +p.adv || 0 : +r.adv || 0);
+    const a0 = Math.round(p ? +p.adv || 0 : +r.adv || 0);
+    const a = p ? Math.min(a0, gross) : a0;   // v3.72b: বেতন দেওয়া সপ্তাহে বাড়তি অংশ ধারের খাতায় গেছে
     if (!(gross > 0) && !(u > 0)) return;
     rows[r.pin] = {
       name: r.name || "",
@@ -14396,7 +15340,7 @@ function Main({
   useEffect(() => {
     if (!job) return undefined;
     let style = null;
-    if (job.t === "weekgrid" || job.t === "month" || job.t === "idcards") {
+    if (job.t === "weekgrid" || job.t === "month" || job.t === "idcards" || job.t === "mgrsheet") {
       style = document.createElement("style");
       style.textContent = job.t === "idcards" ? "@page{size:A4 portrait;margin:8mm}" : "@page{size:A4 landscape;margin:8mm}";
       document.head.appendChild(style);
@@ -14416,11 +15360,12 @@ function Main({
     days: st.days,
     adv: st.adv,
     pay: st.pay,
+    loans: st.loans,
     warns: st.warns,
     s: st.settings,
     today,
     nowMin: RH.nowMin()
-  }) : null, [st.workers, st.days, st.adv, st.pay, st.warns, st.settings, today, tick]);
+  }) : null, [st.workers, st.days, st.adv, st.pay, st.loans, st.warns, st.settings, today, tick]);
   const hrDays = Math.max(1, Math.round(+st.settings.hrDays || 60));
   useEffect(() => {
     st.need(RH.addDays(RH.today(), -hrDays));
@@ -14504,6 +15449,62 @@ function Main({
     }, 3000);
     return () => clearTimeout(t);
   }, [db, ctx, books, st.daysReady, st.daysCache, st.offline, st.ratesOk, st.loadedFrom]);
+  // v3.67: পুরনো কিস্তি আর বকেয়া একবারই ধারের খাতায় — সার্ভার থেকে তাজা তথ্য এনে; যিনি লিখতে পারেন শুধু তাঁর ডিভাইসে
+  const convDone = useRef(false);
+  const convNeed = !!ctx && !ctx.s.loanFrom;
+  useEffect(() => {
+    if (!db || !convNeed || convDone.current || st.offline) return undefined;
+    const t = setTimeout(async () => {
+      if (convDone.current) return;
+      convDone.current = true;
+      try {
+        const srv = {
+          source: "server"
+        };
+        const [sd, aq, pq] = await Promise.all([db.collection("att_settings").doc("main").get(srv), db.collection("att_adv").get(srv), db.collection("att_pay").get(srv)]);
+        const sdoc = sd.exists ? sd.data() : {};
+        if (sdoc.loanFrom) return;
+        const adv = [],
+          pay = {};
+        aq.forEach(d => adv.push(Object.assign({
+          id: d.id
+        }, d.data())));
+        pq.forEach(d => {
+          pay[d.id] = d.data();
+        });
+        const s0 = RH.settings(sdoc);
+        const W0 = RH.weekOf(RH.today(), s0).id;
+        const cv = RH.loanConvert({
+          adv,
+          pay,
+          s: s0
+        }, W0);
+        const prevDay = RH.addDays(RH.weekOf(W0, s0).from, -1);
+        const b = db.batch();
+        cv.gives.forEach(g => b.set(db.collection("att_loan").doc("conv_" + g.pin), {
+          t: "give",
+          pin: g.pin,
+          d: prevDay,
+          amt: g.amt,
+          src: "conv",
+          note: "আগের কিস্তি" + (g.due > 0 ? " ও বকেয়া" : "") + " থেকে",
+          at: nowIso()
+        }));
+        b.set(db.collection("att_settings").doc("main"), {
+          loanFrom: W0,
+          loanConv: cv.conv
+        }, {
+          merge: true
+        });
+        await b.commit();
+        if (cv.gives.length) showToast("আগের কিস্তি ও বকেয়া ধারের খাতায় সরানো হলো (" + bn(cv.gives.length) + " জন)", false, 7000);
+      } catch (e) {
+        if (!(e && e.code === "permission-denied")) convDone.current = false;
+        console.warn("loan convert", e && (e.code || e.message));
+      }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [db, convNeed, st.offline]);
   const FV = firebase.firestore.FieldValue;
   const dayRef = d => db.collection("att_days").doc(d);
   const listOrDel = (l, f) => Array.isArray(l) && l.length ? l.map(f) : FV.delete();
@@ -14706,7 +15707,7 @@ function Main({
             [pin]: Object.assign({}, pd, {
               adv: Math.round((+pd.adv || 0) - delta),
               net: Math.round((+pd.net || 0) + delta),
-              amt: RH.payAmt(pd)       // v3.59: হাতে যা দেওয়া হয়েছিল তা-ই থাকে; বদলটা বাকি/বেশি হয়ে পরের সপ্তাহে যায়
+              amt: RH.payAmt(pd) - RH.lateSum(pd)       // v3.59: হাতে যা দেওয়া হয়েছিল তা-ই থাকে; বদলটা বাকি/বেশি হয়ে পরের সপ্তাহে যায়
             })
           }
         }, {
@@ -14716,26 +15717,46 @@ function Main({
       return run(b.commit(), msg || "কিস্তির হিসাব ঠিক করা হয়েছে", 7000);
     },
     delAdv: id => run(db.collection("att_adv").doc(id).delete(), "অগ্রিম মুছে ফেলা হয়েছে"),
+    // v3.67: ধার — বেতন থেকে কাটা হয় না
+    addLoan: l => run(db.collection("att_loan").add({
+      t: "give",
+      pin: String(l.pin),
+      d: l.d,
+      tm: l.t || "",
+      amt: Math.round(+l.amt),
+      note: l.note || "",
+      at: nowIso()
+    }), l.msg || RH.workerName((st.workers || {})[l.pin], l.pin) + " — " + money(l.amt) + " ধার লেখা হয়েছে", 7000),
+    delLoan: id => run(db.collection("att_loan").doc(id).delete(), "ধারের লেখা মুছে ফেলা হয়েছে"),
     addWarn: x => run(db.collection("att_warn").add(Object.assign({
       at: nowIso()
     }, x)), RH.workerName((st.workers || {})[x.pin], x.pin) + " — সতর্ক করা লিখে রাখা হলো"),
     delWarn: id => run(db.collection("att_warn").doc(id).delete(), "মুছে ফেলা হয়েছে"),
-    setPaid: (wid, r, on) => run(db.collection("att_pay").doc(wid).set({
-      w: wid,
-      p: {
-        [r.pin]: on ? {
-          net: r.net,
-          gross: r.gross,
-          adv: r.adv,
-          units: r.units,
-          amt: r.net,
-          carry: r.carry || 0,
-          at: nowIso()
-        } : FV.delete()
+    setPaid: (wid, r, on) => {
+      const b = db.batch();
+      b.set(db.collection("att_pay").doc(wid), {
+        w: wid,
+        p: {
+          [r.pin]: on ? {
+            net: r.net,
+            gross: r.gross,
+            adv: r.adv,
+            units: r.units,
+            amt: r.net,
+            carry: r.carry || 0,
+            at: nowIso()
+          } : FV.delete()
+        }
+      }, {
+        merge: true
+      });
+      if (!on) {
+        // v3.68: পরিশোধ বাতিল হলে সেই সপ্তাহের ধারের উত্তরও বাতিল
+        b.delete(db.collection("att_loan").doc("lp_" + r.pin + "_" + wid));
+        b.delete(db.collection("att_loan").doc("ex_" + r.pin + "_" + wid));
       }
-    }, {
-      merge: true
-    }), on ? r.name + " — পরিশোধিত" : "পরিশোধ বাতিল"),
+      return run(b.commit(), on ? r.name + " — পরিশোধিত" : "পরিশোধ বাতিল");
+    },
     setPaidTeam: (wid, rows, on, label) => {
       const p = {};
       rows.forEach(r => {
@@ -14749,12 +15770,18 @@ function Main({
           at: nowIso()
         } : FV.delete();
       });
-      return run(db.collection("att_pay").doc(wid).set({
+      const b = db.batch();
+      b.set(db.collection("att_pay").doc(wid), {
         w: wid,
         p
       }, {
         merge: true
-      }), on ? (label || bn(rows.length) + " জন") + " — পরিশোধিত" : "পরিশোধ বাতিল");
+      });
+      if (!on) rows.forEach(r => {
+        b.delete(db.collection("att_loan").doc("lp_" + r.pin + "_" + wid));
+        b.delete(db.collection("att_loan").doc("ex_" + r.pin + "_" + wid));
+      });
+      return run(b.commit(), on ? (label || bn(rows.length) + " জন") + " — পরিশোধিত" : "পরিশোধ বাতিল");
     },
     // v3.59–3.60: পরিশোধের পাতা — কত দিলেন + কিস্তি কাটা হলো কিনা, একসাথে
     payWorker: (wid, r, o) => {
@@ -14769,8 +15796,31 @@ function Main({
           merge: true
         });
       });
-      const net = Math.round(o.net),
-        amt = Math.max(0, Math.round(o.amt));
+      const net = Math.round(o.net);
+      const oldP = st.pay && st.pay[wid] && st.pay[wid].p && st.pay[wid].p[r.pin];
+      const amt = Math.max(0, Math.round(o.amt) - RH.lateSum(oldP));   // v3.74: পরে দেওয়া অংশ আলাদা থাকে
+      // v3.68: ধারের উত্তর (পরিশোধ / অপরিশোধ / আংশিক) — সপ্তাহে একটাই, আবার খুললে বদলানো যায়
+      const lref = db.collection("att_loan").doc("lp_" + r.pin + "_" + wid);
+      if (o.loan) b.set(lref, {
+        t: "pay",
+        pin: String(r.pin),
+        wk: wid,
+        d: nowIso().slice(0, 10),
+        amt: Math.max(0, Math.round(o.loan.got)),
+        bal: Math.round(o.loan.bal),
+        at: nowIso()
+      });else b.delete(lref);
+      // অগ্রিম বেতনের চেয়ে বেশি হলে বাড়তিটা ধার
+      const xref = db.collection("att_loan").doc("ex_" + r.pin + "_" + wid);
+      if (o.excess > 0) b.set(xref, {
+        t: "give",
+        pin: String(r.pin),
+        d: RH.weekOf(wid, st.settings).to,
+        amt: Math.round(o.excess),
+        src: "excess",
+        note: "অগ্রিম বেতনের চেয়ে বেশি",
+        at: nowIso()
+      });else b.delete(xref);
       b.set(db.collection("att_pay").doc(wid), {
         w: wid,
         p: {
@@ -14788,7 +15838,33 @@ function Main({
         merge: true
       });
       const left = net - amt;
-      return run(b.commit(), r.name + " — " + money(amt) + (left > 0 ? " দেওয়া, " + money(left) + " বাকি (পরের সপ্তাহে যোগ হবে)" : left < 0 ? " দেওয়া (" + money(-left) + " বেশি — পরের সপ্তাহে বাদ যাবে)" : " পরিশোধিত"), 7000);
+      const lt = o.loan ? o.loan.got >= o.loan.bal ? " · ধার পুরো শোধ" : o.loan.got > 0 ? " · ধার শোধ " + money(o.loan.got) : " · ধার শোধ হয়নি" : "";
+      return run(b.commit(), r.name + " — " + money(amt) + (left > 0 ? " দেওয়া, " + money(left) + " বাকি (পরের সপ্তাহে যোগ হবে)" : left < 0 ? " দেওয়া (" + money(-left) + " বেশি — পরের সপ্তাহে বাদ যাবে)" : " পরিশোধিত") + lt + (o.excess > 0 ? " · " + money(o.excess) + " ধারে গেল" : ""), 7000);
+    },
+    // v3.74: আগের সপ্তাহের বাকি মজুরি — পরের সপ্তাহের যেকোনো দিন (পুরো বা কিছুটা); তারিখসহ লেখা থাকে
+    payLate: (wid, pin, amt, name) => {
+      const pd = st.pay && st.pay[wid] && st.pay[wid].p && st.pay[wid].p[pin];
+      const left = pd ? RH.payLeft(pd) : 0;
+      const a = Math.min(Math.round(+amt || 0), left);
+      if (!pd || !(a > 0)) {
+        showToast("টাকার পরিমাণ ঠিক নয়", true);
+        return Promise.resolve(false);
+      }
+      const late = (Array.isArray(pd.late) ? pd.late : []).concat([{
+        d: nowIso().slice(0, 10),
+        a,
+        at: nowIso()
+      }]);
+      return run(db.collection("att_pay").doc(wid).set({
+        w: wid,
+        p: {
+          [String(pin)]: {
+            late
+          }
+        }
+      }, {
+        merge: true
+      }), name + " — আগের বাকি " + money(a) + " দেওয়া হলো" + (left - a > 0 ? ", এখনো " + money(left - a) + " বাকি" : " — বাকি শেষ"));
     },
     setPaidMany: (wid, rows) => {
       const p = {};
@@ -14825,6 +15901,17 @@ function Main({
     delPhoto: pin => run(db.collection("att_photo").doc(String(pin)).delete(), "ছবি মুছে ফেলা হয়েছে"),
     addDoc: o => run(db.collection("att_docs").add(o), "তালাবদ্ধ করে রাখা হয়েছে"),
     delDoc: (id, quiet) => run(db.collection("att_docs").doc(id).delete(), quiet ? null : "মুছে ফেলা হয়েছে"),
+    // v3.70: PDF-এর টুকরোগুলো একসাথে (একটা ব্যাচ — হয় সব হয়, নয় কিছুই না)
+    addDocs: list => {
+      const b = db.batch();
+      list.forEach(o => b.set(db.collection("att_docs").doc(), o));
+      return run(b.commit(), "PDF তালাবদ্ধ করে রাখা হয়েছে");
+    },
+    delDocs: (ids, quiet) => {
+      const b = db.batch();
+      ids.forEach(id => b.delete(db.collection("att_docs").doc(id)));
+      return run(b.commit(), quiet ? null : "মুছে ফেলা হয়েছে");
+    },
     saveVaultMeta: m => run(db.collection("att_meta").doc("vault").set(m), "পাসওয়ার্ড ঠিক করা হয়েছে"),
     toast: (msg, bad) => showToast(msg, bad)
   };
