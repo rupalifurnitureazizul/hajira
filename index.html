@@ -360,6 +360,19 @@ input:focus,textarea:focus,select:focus{outline:2px solid #e8d3b6;border-color:#
 .ll-f{font-size:12.5px;color:var(--ink2);margin-top:4px}
 .loan-line b{color:var(--bad)}
 .late-row{flex-wrap:wrap;gap:6px 10px}
+.billbox{margin:0 0 12px;padding:13px 15px;border-radius:var(--r);background:linear-gradient(135deg,#f7ecdb 0%,#f2e6d6 100%);border:1px solid #e3d2b8;box-shadow:var(--shadow)}
+.bb-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bb-l{font-size:14px;font-weight:600;color:var(--ink2)}
+.bb-l small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.bb-v{font-size:28px;line-height:1.1;color:var(--brand)}
+.bb-sum{margin-top:6px;font-size:13.5px;color:var(--ink2)}
+.bb-bar{height:6px;border-radius:4px;background:rgba(138,90,43,.15);margin:9px 0 6px;overflow:hidden}
+.bb-bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.bb-foot{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-top:6px;color:var(--ink2)}
+.bb-note{margin-top:7px;font-size:12.5px;color:var(--warn)}
+.pa-row{flex-wrap:wrap;gap:8px 10px}
+.pa-btns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.pa-amt{min-width:120px}
 .late-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .late-btns .amt-row{min-width:110px}
 .paybtn:disabled{opacity:.35}
@@ -506,10 +519,14 @@ input:focus,textarea:focus,select:focus{outline:2px solid #e8d3b6;border-color:#
 }
 
 /* ═════════ v3 ═════════ */
-/* মাথার অগ্রিম বোতাম */
-.hbtn{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px 0 10px;border-radius:999px;background:var(--brand-soft);color:#6b4320;font-weight:600;font-size:14px;flex:none}
-.hbtn:hover{background:#ecdcc6}
-@media(max-width:360px){.hbtn span{display:none}.hbtn{padding:0 9px}}
+/* v3.76: ভাসমান অগ্রিম বাটন (নিচের মেনুর ঠিক উপরে, ডানে) */
+.fab{position:fixed;right:max(16px,calc((100vw - 1100px)/2 + 16px));bottom:calc(72px + env(safe-area-inset-bottom));z-index:19;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 20px 0 16px;border-radius:999px;background:var(--brand);color:#fff;font-weight:600;font-size:16px;box-shadow:0 6px 16px rgba(80,45,10,.32),0 1px 3px rgba(80,45,10,.25);-webkit-tap-highlight-color:transparent}
+.fab:hover{background:#7a4e24}
+.fab:active{transform:scale(.97)}
+.fab:focus-visible{outline:3px solid #e3c79f;outline-offset:2px}
+.app.has-fab{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.app.has-fab .toast{bottom:calc(136px + env(safe-area-inset-bottom))}
+@media print{.fab{display:none!important}.app.has-fab{padding:0}}
 
 /* ছবিসহ গোল নাম */
 .av.ph{background:#eee}
@@ -2244,6 +2261,12 @@ var RH = (function () {
     } else {
       /* ── দিনের সময় দিয়ে (বোতামের তথ্য নেই বা নির্ভরযোগ্য নয়) ── */
       var p = readPunches(mins, bs, M);
+      // v3.75: সকালের পাঞ্চ নেই, দুপুরের সময়ে একটাই পাঞ্চ আর সন্ধ্যায় বের হওয়ার পাঞ্চ — দুপুরে এসেছেন; আগে সকালের পাঞ্চ ভুলে গেছেন ধরে পুরো ১ দেওয়া হতো
+      if (fIn == null && p.inP == null && p.mOut == null && p.lOut == null && p.lone != null && p.outP != null) {
+        p.inP = p.lone;
+        p.lone = null;
+        p.loneType = null;
+      }
       // মালিক "বাইরে ছিলেন … থেকে [দুপুরের পাঞ্চ] পর্যন্ত" লিখলে দুপুরের পাঞ্চটা ফেরা
       if (p.lone != null && aw.some(function (w) { return Math.abs(w.b - p.lone) <= 5; })) p.loneType = "back";
       res.lunchOut = p.lOut; res.lunchIn = p.lIn; res.lunchOne = p.lone; res.lunchOneType = p.loneType;
@@ -3451,7 +3474,7 @@ const {
   useCallback,
   Fragment
 } = React;
-const APP_VERSION = "3.74";
+const APP_VERSION = "3.76";
 // v3.62: App Check (reCAPTCHA v3) — OMS-এর একই চাবি; চাবি না থাকলে কিছুই চালু হয় না (আগের মতো)। লাইব্রেরি Google-এর সাইট থেকে আসে
 // (অনলাইনে); দেরিতে চালু হলেও Firebase পরের অনুরোধগুলোতে টোকেন দেয়, তাই অফলাইনে খুললেও নেট এলে ঠিক হয়ে যায়।
 // চাবি এখানে বসবে; তার আগে পরীক্ষা: OMS-এর সিস্টেম ট্যাবের 🛡️ কার্ডে এই ফোনে চাবি দিলে (একই সাইট) এখানেও চালু।
@@ -7882,17 +7905,29 @@ function WeekView({
     ...deltaOf(get(cur), get(prev), fmt, eps),
     label: vs
   } : null;
+  // v3.75: বিলের তারিখে অগ্রিম বাদে মোট পাওনা
+  const bRows = rep.rows.filter(r => !r.noRate && (r.units > 0 || r.adv > 0 || r.carry || r.paid));
+  const bGross = bRows.reduce((t, r) => t + r.gross, 0);
+  const bAdv = bRows.reduce((t, r) => t + r.adv, 0);
+  const bCarry = bRows.reduce((t, r) => t + (r.carry || 0), 0);
+  const dueOfR = r => r.paid ? Math.max(0, Math.round(+r.paid.net || 0)) : Math.max(0, r.net);
+  const bDue = bRows.reduce((t, r) => t + dueOfR(r), 0);
+  const bPaid = bRows.reduce((t, r) => t + (r.paid ? r.paidAmt : 0), 0);
+  const bExcess = bRows.reduce((t, r) => t + (!r.paid && r.net < 0 ? -r.net : 0), 0);
+  const bLeft = Math.max(0, bDue - bPaid);
   const markAll = () => {
     if (!unpaid.length) return;
-    // v3.68: যাঁর ধারের প্রশ্ন আছে বা অগ্রিম বেতনের চেয়ে বেশি — তাঁদের আলাদা করে (প্রশ্নের উত্তর দিয়ে)
+    // v3.75: যাঁর ধার বাকি (প্রশ্ন এখনো হয়নি) বা অগ্রিম বেতনের চেয়ে বেশি — তাঁদের জন্য পপ-আপ; যাঁদের টিক আলাদা করে আগেই দেওয়া তাঁরা এখানে আসেন না
     const ask = unpaid.filter(r => r.loan && r.loan.ask > 0 || r.net < 0);
-    const go = unpaid.filter(r => ask.indexOf(r) < 0);
-    if (!go.length) {
-      act.toast(ask.map(r => r.name).join(", ") + " — ধারের প্রশ্ন আছে, প্রত্যেকের টিকে আলাদা করে চাপুন", true);
+    if (ask.length) {
+      open({
+        t: "payall",
+        weekId: wk.id
+      });
       return;
     }
-    if (!confirm(bn(go.length) + " জনকে পরিশোধিত চিহ্নিত করবেন?" + (ask.length ? "\n\n" + ask.map(r => r.name).join(", ") + " — ধারের প্রশ্ন আছে বা অগ্রিম বেতনের চেয়ে বেশি; এঁদের টিকে আলাদা করে চাপুন।" : ""))) return;
-    act.setPaidMany(wk.id, go);
+    if (!confirm(bn(unpaid.length) + " জনকে পরিশোধিত চিহ্নিত করবেন?")) return;
+    act.setPaidMany(wk.id, unpaid);
   };
   // v3.58: টিক শুধু সেই কর্মীর — পরিশোধের পাতা খোলে (কত দিলেন, কিস্তি কাটা হলো কিনা)
   const togglePaid = r => open({
@@ -7954,6 +7989,32 @@ function WeekView({
     value: money(rep.kpis.wages),
     sub: "হাজিরা " + units(rep.kpis.units) + (rep.tot.adv ? " · অগ্রিম " + money(rep.tot.adv) : "")
   })), React.createElement("div", {
+    className: "billbox",
+    "data-billbox": true
+  }, React.createElement("div", {
+    className: "bb-top"
+  }, React.createElement("span", {
+    className: "bb-l"
+  }, "বিলের তারিখে মোট পাওনা ", React.createElement("small", null, "(অগ্রিম বাদে) · " + (partial ? "আজ পর্যন্ত · " : "") + payDay(wk.id))), React.createElement("b", {
+    className: "bb-v",
+    "data-bb-due": bDue
+  }, money(bDue))), React.createElement("div", {
+    className: "bb-sum"
+  }, "মজুরি ", React.createElement("b", null, money(bGross)), " − অগ্রিম ", React.createElement("b", null, money(bAdv)), bCarry ? [" ", bCarry > 0 ? "+" : "−", " আগের বাকি ", React.createElement("b", {
+    key: "c"
+  }, money(Math.abs(bCarry)))] : null), bPaid > 0 || bLeft > 0 ? React.createElement("div", {
+    className: "bb-bar"
+  }, React.createElement("i", {
+    style: {
+      width: (bDue > 0 ? Math.min(100, Math.round(bPaid / bDue * 100)) : 0) + "%"
+    }
+  })) : null, React.createElement("div", {
+    className: "bb-foot"
+  }, React.createElement("span", null, "দেওয়া হয়েছে ", React.createElement("b", {
+    className: "ok-t"
+  }, money(bPaid))), React.createElement("span", null, "দিতে বাকি ", React.createElement("b", null, money(bLeft)))), bExcess > 0 && React.createElement("div", {
+    className: "bb-note"
+  }, "অগ্রিম মজুরির চেয়ে ", money(bExcess), " বেশি — সপ্তাহ শেষে বাড়তিটা ধারের খাতায় যাবে")), React.createElement("div", {
     className: "actions"
   }, React.createElement("button", {
     className: "btn sm",
@@ -8202,7 +8263,8 @@ function WorkerCard({
   const tCells = r.cells.filter((c, i) => rep.showDay[rep.dates[i]] || c.status !== "absent" || advBy[c.date]);
   const anyDay = r.cells.some(c => !c.future && !c.inactive && c.status !== "absent");
   return React.createElement("div", {
-    className: "wcard" + (p ? " paid" : "") + (tOpen ? " topen" : "") + (r.lead ? " member" : "") + (tt ? " lead" : "")
+    className: "wcard" + (p ? " paid" : "") + (tOpen ? " topen" : "") + (r.lead ? " member" : "") + (tt ? " lead" : ""),
+    "data-wpin": r.pin
   }, React.createElement("div", {
     className: "wc-row"
   }, React.createElement("div", {
@@ -14546,6 +14608,117 @@ function PaySheet({
 }
 /* v3.69: এই সপ্তাহে দেওয়া ধার — তারিখ, কাকে, কত; মোছা যায় */
 /* v3.74: আগের সপ্তাহের বাকি মজুরি — এ সপ্তাহের বেতনের আগে যেকোনো দিন দেওয়া যায় */
+/* v3.75: "সব পরিশোধিত" চাপলে — ধার বাকি আছে এমন কর্মীদের জন্য একসাথে জিজ্ঞাসা */
+function PayAllSheet({
+  ctx,
+  act,
+  close,
+  weekId,
+  dept
+}) {
+  const wk = RH.weekOf(weekId, ctx.s);
+  const rep = useMemo(() => RH.weekReport(ctx, wk, dept), [ctx, wk.id, dept]);
+  const unpaid = rep.rows.filter(r => !r.paid && !r.noRate && (r.units > 0 || r.adv > 0));
+  const askL = unpaid.filter(r => r.loan && r.loan.ask > 0);
+  const exL = unpaid.filter(r => !(r.loan && r.loan.ask > 0) && r.net < 0);
+  const go = unpaid.filter(r => askL.indexOf(r) < 0 && exL.indexOf(r) < 0);
+  const [ans, setAns] = useState({});
+  const [busy, setBusy] = useState(false);
+  const setA = (pin, x) => setAns(Object.assign({}, ans, {
+    [pin]: Object.assign({}, ans[pin], x)
+  }));
+  const gotOf = r => {
+    const a = ans[r.pin];
+    if (!a || !a.m) return null;
+    if (a.m === "full") return r.loan.ask;
+    if (a.m === "none") return 0;
+    const n = parseInt(toAscii(a.v || "").replace(/[^\d]/g, ""), 10);
+    return n > 0 && n < r.loan.ask ? n : null;
+  };
+  const allOk = askL.every(r => gotOf(r) != null);
+  const total = askL.length + exL.length + go.length;
+  const doIt = async () => {
+    if (!allOk || busy) return;
+    setBusy(true);
+    if (go.length) await act.setPaidMany(wk.id, go);
+    for (const r of askL.concat(exL)) {
+      const isAsk = askL.indexOf(r) >= 0;
+      await act.payWorker(wk.id, r, {
+        amt: Math.max(0, r.net),
+        net: Math.max(0, r.net),
+        adv: r.adv,
+        cuts: [],
+        loan: isAsk ? {
+          got: gotOf(r),
+          bal: r.loan.ask
+        } : null,
+        excess: r.net < 0 ? -r.net : 0
+      });
+    }
+    setBusy(false);
+    close();
+  };
+  return React.createElement(Sheet, {
+    title: "সব পরিশোধিত — " + bn(total) + " জন",
+    sub: weekLabel(wk),
+    onClose: close,
+    foot: React.createElement("button", {
+      className: "btn primary",
+      disabled: !allOk || busy || !total,
+      onClick: doIt,
+      "data-payall-go": true
+    }, React.createElement(Icon, {
+      n: "check",
+      s: 16
+    }), allOk ? " " + bn(total) + " জনকে পরিশোধিত করুন" : " আগে ধারের উত্তর দিন")
+  }, askL.length > 0 && React.createElement("div", {
+    className: "note sm warnish",
+    "data-payall-ask": true
+  }, "এই ", bn(askL.length), " জনের ধার বাকি আছে — বেতন দেওয়ার সময় ধার কতটা শোধ হলো জানান। ধার বেতন থেকে কাটা হয় না।"), askL.length > 0 && React.createElement("div", {
+    className: "card ledger"
+  }, askL.map(r => {
+    const a = ans[r.pin] || {};
+    const g = gotOf(r);
+    return React.createElement("div", {
+      key: r.pin,
+      className: "lrow pa-row",
+      "data-payall-row": r.pin
+    }, React.createElement("span", {
+      className: "l-who"
+    }, React.createElement("b", null, r.name), React.createElement("small", null, "ধার বাকি " + money(r.loan.ask) + " · বেতন " + money(Math.max(0, r.net)))), React.createElement("span", {
+      className: "pa-btns"
+    }, [["full", "পুরো শোধ"], ["part", "কিছুটা"], ["none", "শোধ হয়নি"]].map(x => React.createElement("button", {
+      key: x[0],
+      type: "button",
+      className: "btn sm" + (a.m === x[0] ? " primary" : ""),
+      onClick: () => setA(r.pin, {
+        m: x[0]
+      }),
+      "data-pa": r.pin + ":" + x[0]
+    }, x[1]))), a.m === "part" && React.createElement("span", {
+      className: "amt-row sm pa-amt"
+    }, React.createElement("span", {
+      className: "cur"
+    }, "৳"), React.createElement("input", {
+      className: "amt",
+      type: "text",
+      inputMode: "numeric",
+      value: a.v || "",
+      placeholder: "কত শোধ",
+      onChange: e => setA(r.pin, {
+        v: e.target.value
+      }),
+      "aria-label": "কত শোধ",
+      "data-pa-amt": r.pin
+    })), a.m === "part" && g == null && a.v && React.createElement("small", {
+      className: "bad-t"
+    }, "১ থেকে " + money(r.loan.ask - 1) + "-এর মধ্যে লিখুন"));
+  })), exL.length > 0 && React.createElement("div", {
+    className: "note sm"
+  }, exL.map(r => r.name).join(", "), " — অগ্রিম মজুরির চেয়ে বেশি; বাড়তিটা (", exL.map(r => money(-r.net)).join(", "), ") নিজে থেকে ধারের খাতায় যাবে।"), go.length > 0 && React.createElement("div", {
+    className: "note sm"
+  }, "বাকি ", bn(go.length), " জন সরাসরি পরিশোধিত হবেন: ", go.map(r => r.name).join(", "), "।"));
+}
 function LateDueRow({
   ctx,
   pin,
@@ -15121,6 +15294,42 @@ const HOME = {
   tab: "day",
   d: 0
 };
+/* v3.75: শিট বন্ধ হলে পাতা আগের জায়গায় ফেরানো — ফোনে সংরক্ষণের পর পাতা ওপরে চলে যেত।
+   আঙুল/মাউস লাগলে আর জোর করে না; ৩ সেকেন্ডেও জায়গা না পেলে কর্মীর কার্ডে নিয়ে যায় */
+function keepScroll(y, pin) {
+  let n = 0,
+    stop = false;
+  const off = () => {
+    stop = true;
+    window.removeEventListener("touchstart", off);
+    window.removeEventListener("wheel", off);
+    window.removeEventListener("mousedown", off);
+    window.removeEventListener("keydown", off);
+  };
+  window.addEventListener("touchstart", off, {
+    passive: true
+  });
+  window.addEventListener("wheel", off, {
+    passive: true
+  });
+  window.addEventListener("keydown", off);
+  window.addEventListener("mousedown", off);
+  const tick = () => {
+    if (stop) return;
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (Math.abs(window.scrollY - y) > 3 && max >= y - 3) window.scrollTo(0, y);
+    if (++n < 30) setTimeout(tick, 100);else {
+      if (Math.abs(window.scrollY - y) > 150 && pin) {
+        const c = document.querySelector('[data-wpin="' + pin + '"]');
+        if (c) c.scrollIntoView({
+          block: "center"
+        });
+      }
+      off();
+    }
+  };
+  tick();
+}
 function useNav() {
   const [nav, setNavS] = useState(() => {
     const h = history.state;
@@ -15129,6 +15338,7 @@ function useNav() {
   const [exitAsk, setExitAsk] = useState(false);
   const navRef = useRef(nav);
   const pending = useRef(null);
+  const memY = useRef(null);
   const setNav = x => {
     navRef.current = x;
     setNavS(x);
@@ -15171,6 +15381,13 @@ function useNav() {
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    if (nav.sheet) return;
+    const m = memY.current;
+    if (!m) return;
+    memY.current = null;
+    if (m.tab === nav.tab) keepScroll(m.y, m.pin);
+  }, [nav]);
   const push = st => {
     history.pushState(st, "");
     setNav(st);
@@ -15178,6 +15395,7 @@ function useNav() {
   const go = tab => {
     const cur = navRef.current;
     const rootD = tab === "day" ? 0 : 1;
+    memY.current = null;
     window.scrollTo(0, 0);
     if (tab === cur.tab) {
       if (cur.d > rootD) history.go(-(cur.d - rootD));
@@ -15198,6 +15416,11 @@ function useNav() {
   };
   const open = sheet => {
     const cur = navRef.current;
+    if (!cur.sheet && !memY.current) memY.current = {
+      y: window.scrollY,
+      tab: cur.tab,
+      pin: sheet && sheet.pin
+    };
     push(Object.assign({}, cur, {
       sheet,
       d: cur.d + 1
@@ -15931,8 +16154,10 @@ function Main({
     dept,
     setDept
   };
+  // v3.76: ভাসমান "অগ্রিম" বাটন — শুধু দৈনিক ও সাপ্তাহিক পাতায়
+  const fab = !loading && (nav.tab === "day" || nav.tab === "week");
   return React.createElement("div", {
-    className: "app" + (job ? " printing" : "")
+    className: "app" + (job ? " printing" : "") + (fab ? " has-fab" : "")
   }, React.createElement("svg", {
     width: "0",
     height: "0",
@@ -15971,15 +16196,7 @@ function Main({
     className: "saving"
   }, "\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09A3 \u09B9\u099A\u09CD\u099B\u09C7\u2026"), st.offline && !loading && React.createElement("span", {
     className: "saving bad-t"
-  }, "\u0985\u09AB\u09B2\u09BE\u0987\u09A8"), !loading && React.createElement("button", {
-    className: "hbtn",
-    onClick: () => open({
-      t: "adv"
-    })
-  }, React.createElement(Icon, {
-    n: "cash",
-    s: 18
-  }), React.createElement("span", null, "\u0985\u0997\u09CD\u09B0\u09BF\u09AE")), React.createElement("button", {
+  }, "\u0985\u09AB\u09B2\u09BE\u0987\u09A8"), React.createElement("button", {
     className: "icon-btn" + (nav.tab === "settings" ? " on" : ""),
     onClick: () => go("settings"),
     "aria-label": "\u09B8\u09C7\u099F\u09BF\u0982\u09B8"
@@ -16027,7 +16244,15 @@ function Main({
   }, React.createElement(Icon, {
     n: ic,
     s: 22
-  }), React.createElement("span", null, l)))), !loading && sh && sh.t === "day" && React.createElement(DaySheet, _extends({
+  }), React.createElement("span", null, l)))), fab && React.createElement("button", {
+    className: "fab",
+    onClick: () => open({
+      t: "adv"
+    })
+  }, React.createElement(Icon, {
+    n: "cash",
+    s: 22
+  }), React.createElement("span", null, "অগ্রিম")), !loading && sh && sh.t === "day" && React.createElement(DaySheet, _extends({
     key: "d" + sh.pin + sh.date
   }, props, {
     pin: sh.pin,
@@ -16036,6 +16261,10 @@ function Main({
     key: "w" + sh.pin + sh.weekId
   }, props, {
     pin: sh.pin,
+    weekId: sh.weekId
+  })), !loading && sh && sh.t === "payall" && React.createElement(PayAllSheet, _extends({
+    key: "pa" + sh.weekId
+  }, props, {
     weekId: sh.weekId
   })), !loading && sh && sh.t === "adv" && React.createElement(AdvSheet, _extends({
     key: "a" + (sh.pin || "") + (sh.weekId || "")
