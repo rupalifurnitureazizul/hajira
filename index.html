@@ -1716,7 +1716,13 @@ var RH = (function () {
   // v3.67: ধার আলাদা খাতায় — loanFrom = যে সপ্তাহ থেকে; loanConv = {আইডি: যে সপ্তাহ থেকে পুরনো কিস্তি/বকেয়া আদায় আর বেতনে কাটা হয় না}
   DEFAULTS.loanFrom = "";
   DEFAULTS.loanConv = null;
-  var DEPTS = ["ছুতার", "নকশা", "বার্নিশ", "পরিবহন", "অন্যান্য"];
+  var DEPTS = ["ছুতার", "নকশা", "বার্নিশ", "পরিবহন", "অন্যান্য", "হার্ডওয়্যার"];
+  /* v3.77: হার্ডওয়্যার দোকানের কর্মী — একই মেশিনে পাঞ্চ, কিন্তু হিসাব পুরো আলাদা:
+     নিজের আসা-যাওয়ার সময়, ৩/৪ সময় = পুরো দিন, ৩ ঘণ্টা = অর্ধেক, ওভারটাইম নেই, মজুরি এখানে নেই (হার্ডওয়্যার অ্যাপে)।
+     আলাদা ctx-এ (s.hw) চলে, তাই ফার্নিচারের বেতন, গড়, ছুটি ধরা — কিছুতে মেশে না। */
+  var HW = "হার্ডওয়্যার", HW_RULE = { start: "09:30", end: "20:30" };
+  function isHw(w) { return !!w && w.dept === HW; }
+  function dayEnd(dateStr, worker, s) { return isHw(worker) ? toMin(rulesFor(worker, s).end) : maghrib(dateStr, s); }
 
   /* ───────── তারিখ ও সময় ───────── */
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -1768,6 +1774,7 @@ var RH = (function () {
   }
   function maghrib(dateStr, s) {
     s = s || DEFAULTS;
+    if (s.hwEnd) return toMin(s.hwEnd);
     var k = dateStr + "|" + s.lat + "|" + s.lon + "|" + s.maghribOffset;
     if (!(k in maghribCache)) {
       maghribCache[k] = Math.round(sunsetMin(dateStr, +s.lat, +s.lon, +s.tz || 6)) + (+s.maghribOffset || 0);
@@ -1784,6 +1791,11 @@ var RH = (function () {
   }
   function rulesFor(worker, s) {
     var r = worker && worker.rules || {};
+    if (isHw(worker)) return {
+      start: r.start || HW_RULE.start, end: r.end || HW_RULE.end, breakStart: s.breakStart,
+      breakMin: r.breakMin != null && r.breakMin !== "" ? +r.breakMin : 60,
+      fullHours: null, ot: false, halfMinHours: 3, fullRatio: 0.75, otStepHours: 3, graceMin: +s.graceMin || 0, single: "full"
+    };
     return {
       start: r.start || s.start,
       breakStart: s.breakStart,
@@ -1800,7 +1812,7 @@ var RH = (function () {
   function fullDayMin(dateStr, worker, s) {
     var r = rulesFor(worker, s);
     if (r.fullHours) return r.fullHours * 60;
-    return Math.max(60, maghrib(dateStr, s) - toMin(r.start) - r.breakMin);
+    return Math.max(60, dayEnd(dateStr, worker, s) - toMin(r.start) - r.breakMin);
   }
   function uniqTimes(list) {
     var seen = {}, out = [];
@@ -2039,7 +2051,7 @@ var RH = (function () {
     var aw = awayList(fix), duty = dutyList(fix);
     var anyFix = manual || hasAtt || hasOt || aw.length > 0 || duty.length > 0 || addL.length > 0;
     var fixEst = manual || hasAtt || hasOt;   // আন্দাজ মেটানো সংশোধন (ঢোকা/বের/হাজিরা) — বাইরে/পাঞ্চ বসানো আন্দাজ মেটায় না
-    var M = maghrib(dateStr, s), F = fullDayMin(dateStr, worker, s), S = toMin(r.start);
+    var M = dayEnd(dateStr, worker, s), F = fullDayMin(dateStr, worker, s), S = toMin(r.start);
     var bs = toMin(r.breakStart), bm = r.breakMin, be = bs + bm;
     var lo = bs - 45, hi = bs + 135;
     // যে টুকরোটা বিরতি হিসেবে কাজ থেকে বাদ যায় — শুরুতে নিয়মের সময় (১টা–২টা), পাঞ্চ দেখে নিচে বদলায়
@@ -2059,7 +2071,7 @@ var RH = (function () {
     var stOn = !s.statesFrom || dateStr >= s.statesFrom;
     var useStates = !manual && stOn && anyState && opt.trust !== false && (opt.trust === true || both);
     var res = {
-      date: dateStr, punches: times, n: mins.length,
+      date: dateStr, punches: times, n: mins.length, hw: isHw(worker),
       pcode: ev.map(function (e) { return e.code; }), pstate: ev.map(function (e) { return e.s; }),
       pvirt: ev.map(function (e) { return !!e.v; }),
       psite: ev.map(function (e) { return e.site || ""; }),
@@ -2438,7 +2450,7 @@ var RH = (function () {
     var mins = times.map(toMin);
     fix = fix || {};
     var manual = !!(fix.in || fix.out);
-    var M = maghrib(dateStr, s), F = fullDayMin(dateStr, worker, s), S = toMin(r.start);
+    var M = dayEnd(dateStr, worker, s), F = fullDayMin(dateStr, worker, s), S = toMin(r.start);
     var bs = toMin(r.breakStart), be = bs + r.breakMin;
     var res = { attAuto: 0, otAuto: 0 };
     function span(i, o) { return Math.max(0, o - i - overlap(i, o, bs, be)); }
@@ -2854,6 +2866,56 @@ var RH = (function () {
     ctx.trust = buildTrust(ctx.days);
     return ctx;
   }
+  /* ফার্নিচার আর হার্ডওয়্যারের কর্মী আলাদা করা। ফার্নিচার থেকে হার্ডওয়্যারে গেলে আগের দিনগুলো ফার্নিচারের খাতায় থাকে */
+  function splitHw(workers) {
+    var f = {}, hw = {}, n = 0;
+    Object.keys(workers || {}).forEach(function (p) {
+      var w = workers[p];
+      if (!isHw(w)) { f[p] = w; return; }
+      hw[p] = w; n++;
+      if (w.rates && Object.keys(w.rates).some(function (k) { return +w.rates[k] > 0; })) f[p] = Object.assign({}, w, { dept: w.deptOld || "", rules: w.rulesOld || {}, off: offList(w).filter(function (x) { return !w.hwFrom || x.from < w.hwFrom; }).map(function (x) { return x.to ? x : { from: x.from, to: w.hwFrom || undefined }; }).concat([{ from: w.hwFrom || "2000-01-01" }]) });
+    });
+    return { f: f, hw: hw, n: n };
+  }
+  /* যে কর্মীরা এই হিসাবের নন তাঁদের পাঞ্চ বাদ, যাতে "সেদিন কতজন এসেছেন" গোনায় না মেশে */
+  function pickDays(days, keep) {
+    var out = {}, pk = function (o) { var r = {}; Object.keys(o || {}).forEach(function (p) { if (keep(p)) r[p] = o[p]; }); return r; };
+    Object.keys(days || {}).forEach(function (d) { var x = days[d] || {}; out[d] = Object.assign({}, x, { p: pk(x.p), fix: pk(x.fix) }); });
+    return out;
+  }
+  function hwSettings(s, hw) {
+    var a = "", b = "";
+    Object.keys(hw).forEach(function (p) { var r = rulesFor(hw[p], s); if (!isOff(hw[p], today())) { if (!a || r.start < a) a = r.start; if (!b || r.end > b) b = r.end; } });
+    return Object.assign({}, s, { hw: true, start: a || HW_RULE.start, hwEnd: b || HW_RULE.end, breakMin: 60, halfMinHours: 3, fullRatio: 0.75, offDay: 5, ownerPin: "none", org: "রূপালী লেকার এন্ড হার্ডওয়্যার" });
+  }
+  function hwFrom(ctx, pin) { var w = ctx.workers[pin] || {}, sp = ctx.spans[pin]; return w.hwFrom || (sp ? sp.first : ctx.today); }
+  /* হার্ডওয়্যার অ্যাপে যা যায়: hz/workers ও hz/<মাস>। টাকার কোনো অঙ্ক নেই। */
+  function hwList(ctx) {
+    return Object.keys(ctx.workers).sort(function (a, b) { return (+a) - (+b); }).map(function (p) {
+      var w = ctx.workers[p], r = rulesFor(w, ctx.s); return { pin: p, name: workerName(w, p), start: r.start, end: r.end, from: hwFrom(ctx, p), off: isOff(w, ctx.today) };
+    });
+  }
+  function hwDay(ctx, pin, d) {
+    var w = ctx.workers[pin], c = cday(ctx, pin, d), inf = dinfo(ctx, d), fri = weekday(d) === 5, s, o = {};
+    if (d < hwFrom(ctx, pin)) s = "N"; else if (isOff(w, d)) s = "Z";
+    else if (c.live) s = "W";
+    else if (c.att > 0) s = fri ? (c.att >= 1 ? "X" : "Y") : (c.att >= 1 ? "P" : "H");
+    else if (fri) s = "F"; else if (inf.holiday) s = "L"; else s = d === ctx.today ? "T" : "A";
+    o.s = s;
+    if (s !== "N" && s !== "Z") {
+      if (c.inMin != null && !c.estIn && c.status !== "manual") o.i = hhmm(c.inMin);
+      if (c.outMin != null && c.outReal && !c.live) o.o = hhmm(c.outMin);
+      if (!fri && c.lateMin > 0 && c.att > 0) o.l = Math.round(c.lateMin);
+      if (c.brkActual != null) o.b = Math.round(c.brkActual);
+      if (c.review || c.inc) o.x = 1;
+    }
+    return o;
+  }
+  function hwMonth(ctx, ym) {
+    var out = {};
+    Object.keys(ctx.workers).forEach(function (p) { var m = {}; monthDates(ym).forEach(function (d) { if (d <= ctx.today) m[d.slice(8)] = hwDay(ctx, p, d); }); out[p] = m; });
+    return out;
+  }
   function dinfo(ctx, d) {
     if (!(d in ctx.info)) {
       var doc = ctx.days[d] || {}, present = 0;
@@ -2863,7 +2925,7 @@ var RH = (function () {
       var off = weekday(d) === +ctx.s.offDay;
       var fut = d > ctx.today;
       // কারখানা বন্ধ ছিল (ঈদ ইত্যাদি) — প্রায় কেউ আসেনি
-      var holiday = !off && !fut && d < ctx.today && ctx.activeCount >= 4 && present < Math.max(2, Math.ceil(ctx.activeCount * 0.25));
+      var holiday = !off && !fut && d < ctx.today && (ctx.s.hw ? ctx.activeCount >= 2 && present === 0 : ctx.activeCount >= 4 && present < Math.max(2, Math.ceil(ctx.activeCount * 0.25)));
       ctx.info[d] = { present: present, off: off, holiday: holiday, future: fut, working: !off && !holiday && !fut };
     }
     return ctx.info[d];
@@ -3458,7 +3520,8 @@ var RH = (function () {
     deptReport: deptReport, analytics: analytics, trend: trend, profile: profile,
     warnsOf: warnsOf, shortRate: shortRate, warnEffect: warnEffect, warnList: warnList, peerOut: peerOut, median: median,
     ymd: ymd, parseYmd: parseYmd, addDays: addDays, weekday: weekday, daysBetween: daysBetween,
-    today: today, nowMin: nowMin, toMin: toMin, hhmm: hhmm, uniqTimes: uniqTimes
+    today: today, nowMin: nowMin, toMin: toMin, hhmm: hhmm, uniqTimes: uniqTimes,
+    HW: HW, HW_RULE: HW_RULE, isHw: isHw, splitHw: splitHw, pickDays: pickDays, hwSettings: hwSettings, hwFrom: hwFrom, hwList: hwList, hwMonth: hwMonth
   };
 })();
 if (typeof module !== "undefined") module.exports = RH;
@@ -3474,7 +3537,7 @@ const {
   useCallback,
   Fragment
 } = React;
-const APP_VERSION = "3.76";
+const APP_VERSION = "3.77";
 // v3.62: App Check (reCAPTCHA v3) — OMS-এর একই চাবি; চাবি না থাকলে কিছুই চালু হয় না (আগের মতো)। লাইব্রেরি Google-এর সাইট থেকে আসে
 // (অনলাইনে); দেরিতে চালু হলেও Firebase পরের অনুরোধগুলোতে টোকেন দেয়, তাই অফলাইনে খুললেও নেট এলে ঠিক হয়ে যায়।
 // চাবি এখানে বসবে; তার আগে পরীক্ষা: OMS-এর সিস্টেম ট্যাবের 🛡️ কার্ডে এই ফোনে চাবি দিলে (একই সাইট) এখানেও চালু।
@@ -4026,7 +4089,7 @@ const Icon = ({
   "aria-hidden": "true"
 }, I[n]);
 const PAL = {
-  dept: ["#bf6b3f", "#4a7db3", "#b07f1a", "#2f9a76", "#9d64a0"],
+  dept: ["#bf6b3f", "#4a7db3", "#b07f1a", "#2f9a76", "#9d64a0", "#5f6f7d"],
   none: "#b5ab9f",
   st: {
     ontime: "#2f9a76",
@@ -4609,7 +4672,7 @@ function estText(c, o) {
   if (c.flags.indexOf("lateBig") >= 0) return "দুপুরের পরে " + clockP(c.inMin) + "-এ এসেছেন — কাজ " + dur(c.workedMin) + " → " + units(c.attAuto) + " হাজিরা।";
   if (c.gaps && c.gaps.length && !(o && o.noGaps)) return gapText(c);
   if (c.flags.indexOf("longBreak") >= 0) return c.brkAct ? "দুপুরের বিরতি " + dur(c.brkActual) + " — অনেক লম্বা। পুরো বিরতিটাই কাজ থেকে বাদ গেছে: কাজ " + dur(c.workedMin) + " → " + units(c.attAuto) + " হাজিরা।" : "দুপুরের বিরতি " + dur(c.brkActual) + " — অনেক লম্বা। হাজিরা উপস্থিতি দেখে পুরো ধরা হয়েছে।";
-  if (c.flags.indexOf("earlyOut") >= 0) return "মাগরিবের " + dur(c.earlyMin) + " আগে বের হয়েছেন।";
+  if (c.flags.indexOf("earlyOut") >= 0) return (c.hw ? "যাওয়ার সময়ের " : "মাগরিবের ") + dur(c.earlyMin) + " আগে বের হয়েছেন।";
   if (c.flags.indexOf("oneLunch") >= 0) return "দুপুরের বিরতির একটা পাঞ্চ নেই — নিয়মমতো " + bn(c.breakRule || 60) + " মিনিট বিরতি বাদ দিয়ে হিসাব করা হয়েছে।";
   return "";
 }
@@ -4619,7 +4682,7 @@ function estAssume(c, s) {
   if (c.live) return "";
   const parts = [];
   if (c.estIn) parts.push("ঢোকা " + clockP(c.inMin) + " (কাজ শুরু)");
-  if (c.estOut) parts.push("যাওয়া " + clockP(c.outMin) + " (মাগরিব)");
+  if (c.estOut) parts.push("যাওয়া " + clockP(c.outMin) + (c.hw ? " (দোকানের সময় পর্যন্ত)" : " (মাগরিব)"));
   let t = parts.length ? "ধরা হয়েছে: " + parts.join(", ") + "। " : "";
   if (c.estOut) t += "আন্দাজ করা সময় থেকে ওভারটাইম ধরা হয় না।";else if (c.estIn && c.outReal) t += "যাওয়ার পাঞ্চ সত্যি, তাই " + (c.ot > 0 ? "ওভারটাইম গোনা হয়েছে।" : "সেই সময় পর্যন্ত গোনা হয়েছে।");
   if (c.kind === "leftEarly") t += "কাজ " + dur(c.workedMin) + " → " + units(c.attAuto) + " হাজিরা।";
@@ -7124,6 +7187,7 @@ function dayGroup(c, today) {
   return "ok";
 }
 function DayProgress({
+  hw,
   S,
   M,
   bs,
@@ -7162,7 +7226,7 @@ function DayProgress({
     style: {
       left: (p(bs) + p(be)) / 2 + "%"
     }
-  }, "\u09AC\u09BF\u09B0\u09A4\u09BF"), React.createElement("span", null, "মাগরিব ", clock(M))));
+  }, "\u09AC\u09BF\u09B0\u09A4\u09BF"), React.createElement("span", null, (hw ? "বন্ধ " : "মাগরিব "), clock(M))));
 }
 function fixText(c) {
   const f = c.fx;
@@ -7212,7 +7276,7 @@ function rowLines(c, nowM, late) {
       L.push([(c.outMin >= c.breakStartMin - 45 ? "দুপুরে চলে গেছেন" : "সকালেই চলে গেছেন") + " — " + unitsGlyph(c.attAuto) + " হাজিরা" + okd, "bad"]);
       break;
     case "missingOut":
-      L.push(["যাওয়ার পাঞ্চ নেই" + (fx ? "" : " — মাগরিব পর্যন্ত ধরা" + okd), "info"]);
+      L.push(["যাওয়ার পাঞ্চ নেই" + (fx ? "" : (c.hw ? " — দোকানের সময় পর্যন্ত ধরা" : " — মাগরিব পর্যন্ত ধরা") + okd), "info"]);
       break;
     case "missingIn":
       L.push(["ঢোকার পাঞ্চ নেই" + (fx ? "" : " — " + clock(c.startMin) + " থেকে ধরা" + okd), "info"]);
@@ -7497,7 +7561,7 @@ function DailyScreen({
     rows: all.filter(gOf(cur) ? x => x.g === cur : EXTRA[cur].f).sort(EXTRA[cur] ? EXTRA[cur].sort : () => 0)
   }] : G.map(g => ({
     k: g.k,
-    t: g.k === "abs" && beforeStart ? "এখনো আসেননি" : g.k === "in" && isToday && nowM > mg + 30 ? "কাজে আছেন — এখনো যাওয়ার পাঞ্চ দেননি" : g.k === "brk" && all.some(x => x.g === "brk" && x.c.kind === "away") ? "দুপুরের বিরতিতে বা বাইরে" : g.t,
+    t: g.k === "abs" && beforeStart ? "এখনো আসেননি" : g.k === "in" && isToday && nowM > mg + 30 ? "কাজে আছেন — এখনো যাওয়ার পাঞ্চ দেননি" : g.k === "brk" && all.some(x => x.g === "brk" && x.c.kind === "away") ? "দুপুরের বিরতিতে বা বাইরে" : s.hw ? g.t.replace("কারখানায়", "দোকানে") : g.t,
     c: g.c,
     rows: all.filter(x => x.g === g.k)
   })).filter(g => g.rows.length);
@@ -7511,7 +7575,7 @@ function DailyScreen({
     pin,
     date
   });
-  const noRate = isToday ? Object.keys(ctx.workers).filter(p => {
+  const noRate = isToday && !s.hw ? Object.keys(ctx.workers).filter(p => {
     const w = ctx.workers[p];
     return RH.inPay(w) && RH.counted(w, today) && w.onDevice !== false && ctx.recent[p] && RH.currentRate(w) == null;
   }) : [];
@@ -7531,7 +7595,7 @@ function DailyScreen({
       clockOff
     };
   }).filter(x => x.down || x.devDown || x.clockOff);
-  const warnL = useMemo(() => isToday ? RH.warnList(ctx, RH.weekOf(today, s), "all").filter(x => !x.warned) : [], [ctx, isToday]);
+  const warnL = useMemo(() => isToday && !s.hw ? RH.warnList(ctx, RH.weekOf(today, s), "all").filter(x => !x.warned) : [], [ctx, isToday]);
   const needOwner = !ctx.owners.length && String(s.ownerPin) !== "none";
   const toWarn = () => {
     go("stats");
@@ -7629,7 +7693,7 @@ function DailyScreen({
   }), React.createElement("span", null, React.createElement("b", null, bn(noRate.length), " জনের রেট বসানো বাকি"), " · ", noRate.slice(0, 4).map(p => RH.workerName(ctx.workers[p], p)).join(", "), noRate.length > 4 ? " …" : ""))), needOwner && React.createElement(OwnerPick, {
     ctx: ctx,
     act: act
-  }), React.createElement("div", {
+  }), s.hw && React.createElement(HwLinkNote, null), React.createElement("div", {
     className: "dhero" + (isToday ? "" : " past")
   }, React.createElement("div", {
     className: "dh-a"
@@ -7639,10 +7703,11 @@ function DailyScreen({
     className: "dh-now"
   }, React.createElement("b", null, clock(nowM)), React.createElement("small", null, period(nowM))) : countBtn("dh-now cnt"), React.createElement("div", {
     className: "dh-meta"
-  }, isToday && nowM < S && React.createElement("span", null, "কাজ শুরু ", React.createElement("b", null, clockP(S))), (!isToday || nowM >= S) && React.createElement("span", null, "মাগরিব ", React.createElement("b", null, clock(mg))), isToday && nowM >= S && React.createElement("span", null, toM > 0 ? "আর " + dur(toM) : "মাগরিব হয়ে গেছে"), React.createElement("small", null, "পুরো দিন ", dur(RH.fullDayMin(date, null, s))), !isToday && React.createElement("button", {
+  }, isToday && nowM < S && React.createElement("span", null, "কাজ শুরু ", React.createElement("b", null, clockP(S))), (!isToday || nowM >= S) && React.createElement("span", null, s.hw ? "দোকান বন্ধ " : "মাগরিব ", React.createElement("b", null, clock(mg))), isToday && nowM >= S && React.createElement("span", null, toM > 0 ? "আর " + dur(toM) : (s.hw ? "বন্ধের সময় হয়ে গেছে" : "মাগরিব হয়ে গেছে")), React.createElement("small", null, "পুরো দিন ", dur(RH.fullDayMin(date, null, s))), !isToday && React.createElement("button", {
     className: "link sm back-today",
     onClick: () => setDate(today)
   }, "\u0986\u099C\u0995\u09C7 \u09AB\u09BF\u09B0\u09C1\u09A8 \u2192"))), isToday && React.createElement(DayProgress, {
+    hw: !!s.hw,
     S: S,
     M: mg,
     bs: bs,
@@ -7650,7 +7715,7 @@ function DailyScreen({
     now: nowM
   }), !isToday && unitsSum + otSum > 0 && React.createElement("div", {
     className: "dh-sum"
-  }, "হাজিরা ", React.createElement("b", null, unitsGlyph(unitsSum)), otSum > 0 && React.createElement(React.Fragment, null, " + ওভারটাইম ", React.createElement("b", null, unitsGlyph(otSum))), wages > 0 && React.createElement(React.Fragment, null, " · মজুরি ", React.createElement("b", null, money(wages)))), !isToday && hoursSum > 0 && React.createElement("div", {
+  }, "হাজিরা ", React.createElement("b", null, unitsGlyph(unitsSum)), otSum > 0 && React.createElement(React.Fragment, null, " + ওভারটাইম ", React.createElement("b", null, unitsGlyph(otSum))), wages > 0 && !s.hw && React.createElement(React.Fragment, null, " · মজুরি ", React.createElement("b", null, money(wages)))), !isToday && hoursSum > 0 && React.createElement("div", {
     className: "dh-sum hrs"
   }, "মোট কাজ ", React.createElement("b", null, hrs(hoursSum, true)), doneL.length > 0 && React.createElement(React.Fragment, null, " · জনপ্রতি গড় ", React.createElement("b", null, dur(minOf(doneL) / doneL.length))))), React.createElement("div", {
     className: "dh-b"
@@ -7708,7 +7773,7 @@ function DailyScreen({
   })), React.createElement(DeptChips, {
     dept: dept,
     setDept: setDept,
-    workers: ctx.workers
+    workers: ctx.all || ctx.workers
   }), React.createElement("div", {
     className: "bar-row"
   }, React.createElement(Seg, {
@@ -7835,6 +7900,9 @@ function WeekScreen(p) {
     mode,
     setMode
   } = p;
+  if (p.ctx.s.hw) return React.createElement("div", null, React.createElement(HwLinkNote, null), React.createElement("div", {
+    className: "note sm"
+  }, "হার্ডওয়্যারের বেতন মাসিক। এখানে শুধু হাজিরা; বেতন, অগ্রিম ও ধার হার্ডওয়্যার অ্যাপের “কর্মচারী ও বেতন” পাতায়।"), React.createElement(MonthView, p));
   return React.createElement("div", null, React.createElement("div", {
     className: "bar-row top"
   }, React.createElement(Seg, {
@@ -7969,7 +8037,7 @@ function WeekView({
   }), React.createElement(DeptChips, {
     dept: dept,
     setDept: setDept,
-    workers: ctx.workers
+    workers: ctx.all || ctx.workers
   }), React.createElement("div", {
     className: "stats s4"
   }, React.createElement(Stat, {
@@ -8877,7 +8945,7 @@ function MonthView({
   }), React.createElement(DeptChips, {
     dept: dept,
     setDept: setDept,
-    workers: ctx.workers
+    workers: ctx.all || ctx.workers
   }), React.createElement("div", {
     className: "stats s4"
   }, React.createElement(Stat, {
@@ -8892,8 +8960,8 @@ function MonthView({
     label: "\u0989\u09AA\u09B8\u09CD\u09A5\u09BF\u09A4\u09BF\u09B0 \u09B9\u09BE\u09B0",
     value: pct(rep.kpis.attRate)
   }), React.createElement(Stat, {
-    label: "\u09AE\u09CB\u099F \u09AE\u099C\u09C1\u09B0\u09BF",
-    value: money(rep.tot.gross),
+    label: ctx.s.hw ? "বেতন" : "মোট মজুরি",
+    value: ctx.s.hw ? "—" : money(rep.tot.gross),
     sub: rep.tot.adv ? "অগ্রিম " + money(rep.tot.adv) : null
   })), React.createElement("div", {
     className: "actions"
@@ -8977,7 +9045,7 @@ function MonthView({
       pin: r.pin,
       date: c.date
     })
-  })), React.createElement("td", null, bn(r.present)), React.createElement("td", null, React.createElement("b", null, units(r.units))), React.createElement("td", null, hrs(r.hours)), React.createElement("td", null, r.noRate ? React.createElement("span", {
+  })), React.createElement("td", null, bn(r.present)), React.createElement("td", null, React.createElement("b", null, units(r.units))), React.createElement("td", null, hrs(r.hours)), React.createElement("td", null, ctx.s.hw ? "—" : r.noRate ? React.createElement("span", {
     className: "bad-t"
   }, "\u09B0\u09C7\u099F \u09AC\u09BE\u0995\u09BF") : money(r.gross))))))))));
 }
@@ -10270,14 +10338,14 @@ function WorkersScreen({
     tgroups.push([RH.workerName(m.w, m.pin) + " মিস্ত্রির দল", "team", [m].concat(mem)]);
   });
   [["half", "স্বতন্ত্র হাফ মিস্ত্রি"], ["helper", "স্বতন্ত্র যোগাল"], ["", "পদ বসানো হয়নি"]].forEach(([p, t]) => {
-    const l = active.filter(x => RH.posOf(x.w) === p && !leadNow(x));
+    const l = active.filter(x => RH.posOf(x.w) === p && !leadNow(x) && !RH.isHw(x.w));
     if (l.length) tgroups.push([t, p ? "solo" : "nopos", l]);
   });
   const others = [["গত ৩০ দিনে আসেননি", list.filter(x => isOn(x) && x.w.onDevice !== false && !ctx.recent[x.pin]), ""], ["ডিভাইস থেকে মুছে ফেলা", list.filter(x => isOn(x) && x.w.onDevice === false), ""], ["নিষ্ক্রিয় — কোনো হিসাবে নেই", list.filter(x => !RH.isOwner(x.w) && !isOn(x)), "off"]];
   const act = all.filter(x => isOn(x) && x.w.onDevice !== false && ctx.recent[x.pin]);
   const missPhoto = act.filter(x => !PHOTOS[x.pin]).length;
   const missPhone = act.filter(x => !phonesOf(x.w).length).length;
-  const missRate = act.filter(x => RH.currentRate(x.w) == null).length;
+  const missRate = act.filter(x => !RH.isHw(x.w) && RH.currentRate(x.w) == null).length;
   const row = ({
     pin,
     w
@@ -10319,7 +10387,9 @@ function WorkersScreen({
       className: "row-end"
     }, kind === "off" ? React.createElement(Chip, {
       kind: "mute"
-    }, "\u09A8\u09BF\u09B7\u09CD\u0995\u09CD\u09B0\u09BF\u09AF\u09BC") : rate != null ? React.createElement("span", {
+    }, "\u09A8\u09BF\u09B7\u09CD\u0995\u09CD\u09B0\u09BF\u09AF\u09BC") : RH.isHw(w) ? React.createElement("span", {
+      className: "muted sm"
+    }, "মাসিক") : rate != null ? React.createElement("span", {
       className: "rate-ph"
     }, React.createElement("b", null, money(rate), React.createElement("small", null, "/\u09A6\u09BF\u09A8")), h && h.dayRate != null && React.createElement("small", {
       className: "ph"
@@ -10795,7 +10865,9 @@ function SettingsScreen({
     onClick: () => {
       if (confirm("এই ডিভাইস থেকে লগআউট করবেন? আবার ঢুকতে Google দিয়ে লগইন লাগবে।")) hzSignOut();
     }
-  }, "লগআউট")), React.createElement(HzInstallCard, null), React.createElement(HzShareCard, null));
+  }, "লগআউট")), Object.keys(st.workers || {}).some(p => RH.isHw(st.workers[p])) && React.createElement(HwLinkNote, {
+    full: true
+  }), React.createElement(HzInstallCard, null), React.createElement(HzShareCard, null));
 }
 /* v3.63: "📤 অ্যাপের লিংক পাঠান" — প্রজেক্টের কোড অ্যাপেই আছে, তাই নিজের অন্য ফোন/কম্পিউটারে শুধু লিংক খুলে মালিকের Gmail দিয়ে লগইন */
 function HzShareCard() {
@@ -11248,7 +11320,7 @@ function DaySheet({
     className: "late-tag"
   }, "লেট প্রবেশ · ", durMin(c.lateMin))), React.createElement("div", {
     className: "kv"
-  }, React.createElement("div", null, React.createElement("span", null, "\u09AA\u09C1\u09B0\u09CB \u09A6\u09BF\u09A8"), React.createElement("b", null, dur(c.fullMin)), React.createElement("small", null, "মাগরিব ", clock(c.maghrib), " পর্যন্ত, বিরতি বাদে")), React.createElement("div", null, React.createElement("span", null, "\u0995\u09BE\u099C \u0995\u09B0\u09C7\u099B\u09C7\u09A8"), React.createElement("b", null, c.status === "absent" ? "—" : dur(c.workedMin)), React.createElement("small", null, c.est ? "আন্দাজ" : c.live ? "এখনো চলছে" : c.breakMin > 0 ? (c.brkAct ? "আসল বিরতি " : "বিরতি ") + dur(c.breakMin) + " বাদ" : "")), React.createElement("div", null, React.createElement("span", null, "\u09A6\u09C1\u09AA\u09C1\u09B0\u09C7\u09B0 \u09AC\u09BF\u09B0\u09A4\u09BF"), React.createElement("b", null, c.brkActual != null ? dur(c.brkActual) : c.lunchOut != null ? "চলছে" : "—"), React.createElement("small", null, c.brkActual != null ? clock(c.lunchOut) + " → " + clock(c.lunchIn) : c.lunchOut != null ? clock(c.lunchOut) + "-এ গেছেন, এখনো ফেরেননি" : c.lunchOne != null ? c.lunchOneType === "out" ? clock(c.lunchOne) + "-এ গেছেন, ফেরার পাঞ্চ নেই" : clock(c.lunchOne) + "-এ ফিরেছেন, যাওয়ার পাঞ্চ নেই" : c.status === "absent" ? "" : "দুপুরে যাওয়া-আসার পাঞ্চ নেই" + (c.breakMin > 0 && !c.live ? " — নিয়মের " + dur(c.breakMin) + " বাদ" : ""))), React.createElement("div", null, React.createElement("span", null, "\u09B9\u09BE\u099C\u09BF\u09B0\u09BE"), React.createElement("b", {
+  }, React.createElement("div", null, React.createElement("span", null, "\u09AA\u09C1\u09B0\u09CB \u09A6\u09BF\u09A8"), React.createElement("b", null, dur(c.fullMin)), React.createElement("small", null, c.hw ? "যাওয়ার সময় " : "মাগরিব ", clock(c.maghrib), " পর্যন্ত, বিরতি বাদে")), React.createElement("div", null, React.createElement("span", null, "\u0995\u09BE\u099C \u0995\u09B0\u09C7\u099B\u09C7\u09A8"), React.createElement("b", null, c.status === "absent" ? "—" : dur(c.workedMin)), React.createElement("small", null, c.est ? "আন্দাজ" : c.live ? "এখনো চলছে" : c.breakMin > 0 ? (c.brkAct ? "আসল বিরতি " : "বিরতি ") + dur(c.breakMin) + " বাদ" : "")), React.createElement("div", null, React.createElement("span", null, "\u09A6\u09C1\u09AA\u09C1\u09B0\u09C7\u09B0 \u09AC\u09BF\u09B0\u09A4\u09BF"), React.createElement("b", null, c.brkActual != null ? dur(c.brkActual) : c.lunchOut != null ? "চলছে" : "—"), React.createElement("small", null, c.brkActual != null ? clock(c.lunchOut) + " → " + clock(c.lunchIn) : c.lunchOut != null ? clock(c.lunchOut) + "-এ গেছেন, এখনো ফেরেননি" : c.lunchOne != null ? c.lunchOneType === "out" ? clock(c.lunchOne) + "-এ গেছেন, ফেরার পাঞ্চ নেই" : clock(c.lunchOne) + "-এ ফিরেছেন, যাওয়ার পাঞ্চ নেই" : c.status === "absent" ? "" : "দুপুরে যাওয়া-আসার পাঞ্চ নেই" + (c.breakMin > 0 && !c.live ? " — নিয়মের " + dur(c.breakMin) + " বাদ" : ""))), React.createElement("div", null, React.createElement("span", null, "\u09B9\u09BE\u099C\u09BF\u09B0\u09BE"), React.createElement("b", {
     className: "big"
   }, units(c.att), c.ot > 0 && React.createElement("em", null, " + ", units(c.ot), " OT")), c.legacy && React.createElement("small", null, fmtDate(s.rulesFrom) + "-এর আগের নিয়মে"))), c.core && React.createElement("div", {
     className: "core-line" + (c.core.short > 0 ? "" : " ok")
@@ -12624,6 +12696,7 @@ function ProfileSheet({
   const owner = RH.isOwner(w);
   const name = RH.workerName(w, pin);
   const dept = RH.deptOf(w);
+  const hw = RH.isHw(w);
   const rate = RH.currentRate(w);
   const rates = w.rates || {};
   const rateKeys = Object.keys(rates).filter(k => rates[k] != null).sort();
@@ -12652,16 +12725,16 @@ function ProfileSheet({
   return React.createElement(Sheet, {
     title: name,
     wide: true,
-    sub: "আইডি " + bn(pin) + " · " + (dept || "বিভাগ নেই") + (RH.posOf(w) ? " · " + RH.POS_NAME[RH.posOf(w)] : "") + (rate != null ? " · " + money(rate) + "/দিন" : " · রেট বসানো হয়নি"),
+    sub: "আইডি " + bn(pin) + " · " + (dept || "বিভাগ নেই") + (RH.posOf(w) ? " · " + RH.POS_NAME[RH.posOf(w)] : "") + (hw ? " · " + clock(RH.toMin(RH.rulesFor(w, ctx.s).start)) + "–" + clock(RH.toMin(RH.rulesFor(w, ctx.s).end)) : rate != null ? " · " + money(rate) + "/দিন" : " · রেট বসানো হয়নি"),
     onClose: close,
-    foot: React.createElement(React.Fragment, null, !owner && React.createElement("button", {
+    foot: React.createElement(React.Fragment, null, !owner && !hw && React.createElement("button", {
       className: "btn ghost",
       onClick: () => open({
         t: "week",
         pin,
         weekId: today
       })
-    }, "\u098F\u0987 \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7\u09B0 \u09B9\u09BF\u09B8\u09BE\u09AC"), !owner && React.createElement("button", {
+    }, "\u098F\u0987 \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7\u09B0 \u09B9\u09BF\u09B8\u09BE\u09AC"), !owner && !hw && React.createElement("button", {
       className: "btn",
       onClick: () => open({
         t: "adv",
@@ -12748,12 +12821,12 @@ function ProfileSheet({
     pin: pin,
     w: w,
     act: act
-  }), !owner && React.createElement(PfTeam, {
+  }), !owner && !hw && React.createElement(PfTeam, {
     ctx: ctx,
     pin: pin,
     w: w,
     open: open
-  }), !owner && React.createElement(PfHour, {
+  }), !owner && !hw && React.createElement(PfHour, {
     ctx: ctx,
     pin: pin,
     w: w
@@ -12779,7 +12852,7 @@ function ProfileSheet({
     label: "\u09A6\u09C1\u09AA\u09C1\u09B0\u09C7\u09B0 \u09AC\u09BF\u09B0\u09A4\u09BF",
     value: r.brkAvg != null ? dur(r.brkAvg) : "—",
     sub: r.brkN ? "গড়ে · " + bn(r.brkN) + " দিনের পাঞ্চ থেকে" : "দুপুরে পাঞ্চ দেন না"
-  }), !owner && React.createElement(Stat, {
+  }), !owner && !hw && React.createElement(Stat, {
     small: true,
     label: "\u0993\u09AD\u09BE\u09B0\u099F\u09BE\u0987\u09AE",
     value: units(r.ot) + " দিন",
@@ -12794,7 +12867,7 @@ function ProfileSheet({
     label: "\u09AE\u09CB\u099F \u0995\u09BE\u099C",
     value: hrs(r.hours, true),
     sub: "\u09E7\u09E8 \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7"
-  })) : React.createElement(Empty, null, "\u09B6\u09C7\u09B7 \u09E7\u09E8 \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7 \u0995\u09CB\u09A8\u09CB \u09B9\u09BE\u099C\u09BF\u09B0\u09BE \u09A8\u09C7\u0987\u0964"), !owner && r && React.createElement("div", {
+  })) : React.createElement(Empty, null, "\u09B6\u09C7\u09B7 \u09E7\u09E8 \u09B8\u09AA\u09CD\u09A4\u09BE\u09B9\u09C7 \u0995\u09CB\u09A8\u09CB \u09B9\u09BE\u099C\u09BF\u09B0\u09BE \u09A8\u09C7\u0987\u0964"), !owner && !hw && r && React.createElement("div", {
     className: "card pad pf-core"
   }, React.createElement("div", {
     className: "docs-h"
@@ -12874,7 +12947,7 @@ function ProfileSheet({
     yFmt: v => num(v, 0),
     height: 170,
     showTotals: true,
-    onPick: (d, i) => open({
+    onPick: (d, i) => hw ? null : open({
       t: "week",
       pin,
       weekId: pf.weeks[i].week.id
@@ -12928,12 +13001,14 @@ function ProfileSheet({
     vault: vault,
     act: act,
     org: ctx.s.org
-  })), !owner && React.createElement(LoanLedger, {
+  })), !owner && !hw && React.createElement(LoanLedger, {
     ctx: ctx,
     pin: pin,
     open: open,
     act: act
-  }), React.createElement("div", {
+  }), hw ? React.createElement("div", {
+    className: "note sm"
+  }, "মাসিক বেতন, অগ্রিম ও ধার লেখা হয় হার্ডওয়্যার অ্যাপে: খরচ ও কর্মচারী → কর্মচারী ও বেতন। এখান থেকে শুধু হাজিরা যায়।") : React.createElement("div", {
     className: "grid2 cols"
   }, React.createElement("div", null, React.createElement("div", {
     className: "sec-title"
@@ -13117,6 +13192,12 @@ function EditSheet({
   const [rFull, setRFull] = useState(rules.fullHours != null ? String(rules.fullHours) : "");
   const [rBreak, setRBreak] = useState(rules.breakMin != null ? String(rules.breakMin) : "");
   const [rOt, setROt] = useState(rules.ot !== false);
+  const wasHw = RH.isHw(w), hw = dept === RH.HW && !owner;
+  const spH = ctx.spans[pin], mon1 = ctx.today.slice(0, 7) + "-01";
+  const [hStart, setHStart] = useState(wasHw && rules.start || RH.HW_RULE.start);
+  const [hEnd, setHEnd] = useState(wasHw && rules.end || RH.HW_RULE.end);
+  const [hBrk, setHBrk] = useState(wasHw && rules.breakMin != null ? String(rules.breakMin) : "60");
+  const [hFrom, setHFrom] = useState(w.hwFrom || (RH.deptOf(w) || !spH ? ctx.today : spH.first > mon1 ? spH.first : mon1));
   const setPh = (i, k, v) => setPhones(phones.map((p, j) => j === i ? Object.assign({}, p, {
     [k]: v
   }) : p));
@@ -13152,6 +13233,21 @@ function EditSheet({
     if (rv > 0 && !owner) f.rates = {
       [cur == null ? rateKeys[0] || ctx.today : rateFrom]: rv
     };
+    if (hw) {
+      if (!(RH.toMin(hEnd) - RH.toMin(hStart) - (+hBrk || 0) >= 120)) {
+        alert("যাওয়ার সময় আসার সময়ের অন্তত কয়েক ঘণ্টা পরে হতে হবে");
+        return;
+      }
+      f.rules = { start: hStart, end: hEnd, breakMin: hBrk === "" ? 0 : +hBrk, fullHours: null, ot: false };
+      f.hwFrom = hFrom || ctx.today;
+      f.pos = "";
+      f.lead = null;
+      delete f.rates;
+      if (!wasHw) {
+        f.deptOld = RH.deptOf(w);
+        f.rulesOld = { start: rules.start || null, fullHours: rules.fullHours != null ? rules.fullHours : null, breakMin: rules.breakMin != null ? rules.breakMin : null, ot: rules.ot !== false };
+      }
+    } else if (wasHw) f.rules = Object.assign({}, f.rules, { end: null });
     const was = RH.isOwner(w);
     if (pos0 === "mistri" && f.pos !== "mistri" && myTeam.length) act.clearLeads(myTeam);
     const p1 = act.saveWorker(pin, f);
@@ -13221,7 +13317,42 @@ function EditSheet({
     onClick: () => setDept(dept === d ? "" : d)
   }, React.createElement(DeptDot, {
     k: d
-  }), d)))), !owner && React.createElement(Field, {
+  }), d)))), hw && React.createElement("div", {
+    className: "card pad",
+    "data-hw-rules": true
+  }, React.createElement("div", {
+    className: "grid2"
+  }, React.createElement(Field, {
+    label: "দোকানে আসার সময়"
+  }, React.createElement("input", {
+    type: "time",
+    value: hStart,
+    onChange: e => setHStart(e.target.value || RH.HW_RULE.start)
+  })), React.createElement(Field, {
+    label: "যাওয়ার সময়"
+  }, React.createElement("input", {
+    type: "time",
+    value: hEnd,
+    onChange: e => setHEnd(e.target.value || RH.HW_RULE.end)
+  })), React.createElement(Field, {
+    label: "দুপুরের বিরতি (মিনিট)"
+  }, React.createElement("input", {
+    type: "number",
+    inputMode: "numeric",
+    min: "0",
+    value: hBrk,
+    onChange: e => setHBrk(e.target.value)
+  })), React.createElement(Field, {
+    label: "হিসাব কবে থেকে",
+    hint: "এর আগের দিন অনুপস্থিত ধরা হবে না"
+  }, React.createElement("input", {
+    type: "date",
+    value: hFrom,
+    max: ctx.today,
+    onChange: e => e.target.value && setHFrom(e.target.value)
+  }))), React.createElement("div", {
+    className: "muted sm"
+  }, "পুরো দিন = " + dur(Math.max(0, RH.toMin(hEnd) - RH.toMin(hStart) - (+hBrk || 0)) * 0.75) + " বা বেশি কাজ; ৩ ঘণ্টা বা বেশি = অর্ধেক; তার কম = অনুপস্থিত। শুক্রবার ছুটি, সেদিন এলে বাড়তি। বেতন, অগ্রিম ও ধার হার্ডওয়্যার অ্যাপে।")), !hw && !owner && React.createElement(Field, {
     label: "\u09AA\u09A6"
   }, React.createElement("div", {
     className: "pick",
@@ -13232,7 +13363,7 @@ function EditSheet({
     type: "button",
     className: pos === p ? "on" : "",
     onClick: () => setPos(pos === p ? "" : p)
-  }, RH.POS_NAME[p])))), !owner && inTeamPos && React.createElement(Field, {
+  }, RH.POS_NAME[p])))), !hw && !owner && inTeamPos && React.createElement(Field, {
     label: "\u0995\u09BE\u09B0 \u09A6\u09B2\u09C7",
     hint: "\u09A6\u09B2\u09C7\u09B0 \u099F\u09BE\u0995\u09BE \u09AC\u09BF\u09B2\u09C7\u09B0 \u09A6\u09BF\u09A8 \u09AE\u09BF\u09B8\u09CD\u09A4\u09CD\u09B0\u09BF\u09B0 \u09B9\u09BE\u09A4\u09C7 \u09AC\u09C1\u099D\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0993\u09AF\u09BC\u09BE \u09B9\u09AF\u09BC; \u09B8\u09CD\u09AC\u09A4\u09A8\u09CD\u09A4\u09CD\u09B0 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u09AC\u09C7\u09A4\u09A8 \u09A8\u09C7\u09A8"
   }, React.createElement("select", {
@@ -13261,7 +13392,7 @@ function EditSheet({
     pin: pin,
     w: w,
     act: act
-  }), !owner && React.createElement(React.Fragment, null, React.createElement("div", {
+  }), !hw && !owner && React.createElement(React.Fragment, null, React.createElement("div", {
     className: "sec-title"
   }, "\u09A6\u09C8\u09A8\u09BF\u0995 \u09B0\u09C7\u099F (\u09AC\u09C7\u09A4\u09A8)"), cur != null ? React.createElement("div", {
     className: "rate-now"
@@ -13390,15 +13521,15 @@ function EditSheet({
     onChange: e => setJoined(e.target.value)
   })), React.createElement("div", {
     className: "note sm"
-  }, "\u09AD\u09CB\u099F\u09BE\u09B0 \u0986\u0987\u09A1\u09BF \u09A8\u09AE\u09CD\u09AC\u09B0 \u0993 \u0995\u09BE\u09B0\u09CD\u09A1\u09C7\u09B0 \u099B\u09AC\u09BF \u0995\u09B0\u09CD\u09AE\u09C0\u09B0 \u09AA\u09BE\u09A4\u09BE\u09B0 \"\u09AD\u09CB\u099F\u09BE\u09B0 \u0986\u0987\u09A1\u09BF \u0993 \u0995\u09BE\u0997\u099C\u09AA\u09A4\u09CD\u09B0\" \u0985\u0982\u09B6\u09C7 \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09AF\u09BC\u09C7 \u09A4\u09BE\u09B2\u09BE\u09AC\u09A6\u09CD\u09A7 \u0995\u09B0\u09C7 \u09B0\u09BE\u0996\u09BE \u09B9\u09AF\u09BC\u0964"), !owner && React.createElement("div", {
+  }, "\u09AD\u09CB\u099F\u09BE\u09B0 \u0986\u0987\u09A1\u09BF \u09A8\u09AE\u09CD\u09AC\u09B0 \u0993 \u0995\u09BE\u09B0\u09CD\u09A1\u09C7\u09B0 \u099B\u09AC\u09BF \u0995\u09B0\u09CD\u09AE\u09C0\u09B0 \u09AA\u09BE\u09A4\u09BE\u09B0 \"\u09AD\u09CB\u099F\u09BE\u09B0 \u0986\u0987\u09A1\u09BF \u0993 \u0995\u09BE\u0997\u099C\u09AA\u09A4\u09CD\u09B0\" \u0985\u0982\u09B6\u09C7 \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09AF\u09BC\u09C7 \u09A4\u09BE\u09B2\u09BE\u09AC\u09A6\u09CD\u09A7 \u0995\u09B0\u09C7 \u09B0\u09BE\u0996\u09BE \u09B9\u09AF\u09BC\u0964"), !owner && !hw && React.createElement("div", {
     className: "sec-title"
-  }, "\u09B9\u09BF\u09B8\u09BE\u09AC\u09C7\u09B0 \u09A8\u09BF\u09AF\u09BC\u09AE"), !owner && React.createElement("label", {
+  }, "\u09B9\u09BF\u09B8\u09BE\u09AC\u09C7\u09B0 \u09A8\u09BF\u09AF\u09BC\u09AE"), !hw && !owner && React.createElement("label", {
     className: "toggle"
   }, React.createElement("input", {
     type: "checkbox",
     checked: custom,
     onChange: e => setCustom(e.target.checked)
-  }), React.createElement("span", null, "\u098F\u0987 \u0995\u09B0\u09CD\u09AE\u09C0\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09B2\u09BE\u09A6\u09BE \u09A8\u09BF\u09AF\u09BC\u09AE")), !owner && custom && React.createElement("div", {
+  }), React.createElement("span", null, "\u098F\u0987 \u0995\u09B0\u09CD\u09AE\u09C0\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09B2\u09BE\u09A6\u09BE \u09A8\u09BF\u09AF\u09BC\u09AE")), !hw && !owner && custom && React.createElement("div", {
     className: "custom"
   }, React.createElement("div", {
     className: "grid2"
@@ -13437,7 +13568,7 @@ function quickFixes(ctx, pin, c) {
   const M = c.maghrib;
   if (c.kind === "missingOut") {
     out.push({
-      l: "মাগরিবে গেছেন (" + clock(M) + ")",
+      l: (c.hw ? "সময়মতো গেছেন (" : "মাগরিবে গেছেন (") + clock(M) + ")",
       ok: true
     });
     const po = RH.peerOut(ctx, c.date, pin);
@@ -15280,6 +15411,70 @@ function useStore(db) {
     loadedFrom: from
   };
 }
+/* v3.77: হার্ডওয়্যার অ্যাপের Firebase-এ শুধু উপস্থিতি যায়। OMS-এর একই নামের সংযোগ ("hwlink"), তাই একই ব্রাউজারে
+   OMS-এ হার্ডওয়্যারে লগইন থাকলে এখানে সাধারণত আবার লাগে না। */
+const HW_FB = { apiKey: "AIzaSyA05aDpx3CHCIcgRXuqiMBslDxR5CPVW3Y", authDomain: "rupali-hardware.firebaseapp.com", projectId: "rupali-hardware", storageBucket: "rupali-hardware.firebasestorage.app", messagingSenderId: "214077069492", appId: "1:214077069492:web:4bae52fdec5dc0dddb9fe1" };
+const HWL = { st: "wait", who: "", err: "", at: 0, L: new Set(), on: false };
+const hwlSet = o => {
+  Object.assign(HWL, o);
+  HWL.L.forEach(f => f());
+};
+const hwlApp = () => firebase.apps.filter(a => a.name === "hwlink")[0] || firebase.initializeApp(HW_FB, "hwlink");
+function hwlStart() {
+  if (HWL.on) return;
+  HWL.on = true;
+  try {
+    hwlApp().auth().onAuthStateChanged(u => hwlSet(u ? { st: "ok", who: String(u.email || ""), err: "" } : { st: "login", who: "", err: "" }));
+  } catch (e) {
+    hwlSet({ st: "login", err: String(e && e.message || e) });
+  }
+}
+async function hwlLogin() {
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: "select_account" });
+  try {
+    await hwlApp().auth().signInWithPopup(p);
+    hwlSet({ err: "" });
+  } catch (e) {
+    hwlSet({ err: e && e.code === "auth/unauthorized-domain" ? "হার্ডওয়্যারের Firebase-এ এই সাইটের ঠিকানা যোগ করা নেই।" : hzAuthMsg(e) });
+  }
+}
+/* on = হার্ডওয়্যারের কর্মী থাকলে তবেই সংযোগ খোলে */
+function useHwl(on) {
+  const [, f] = useState(0);
+  useEffect(() => {
+    if (!on) return undefined;
+    const g = () => f(x => x + 1);
+    HWL.L.add(g);
+    hwlStart();
+    return () => {
+      HWL.L.delete(g);
+    };
+  }, [on]);
+  return HWL;
+}
+const hwlPerm = e => /permission|insufficient/i.test(String(e || ""));
+function HwLinkNote({ full }) {
+  const x = useHwl(true);
+  const bad = x.st === "login" || hwlPerm(x.err);
+  if (!bad && !full) return null;
+  const say = x.st === "wait" ? "দেখা হচ্ছে…" : x.st === "login" ? "হার্ডওয়্যার অ্যাপে হাজিরা পাঠাতে এই ফোনে একবার হার্ডওয়্যারের Gmail দিয়ে লগইন করুন।" : bad ? x.who + " হার্ডওয়্যার অ্যাপের মালিক নন। যে Gmail দিয়ে হার্ডওয়্যার অ্যাপ চালান সেটা দিয়ে লগইন করুন।" : "সংযুক্ত: " + x.who + (x.at ? " · শেষ পাঠানো " + clockP(new Date(x.at).getHours() * 60 + new Date(x.at).getMinutes()) : "") + "। নিজে থেকেই যায়।";
+  return React.createElement("div", {
+    className: full ? "card pad" : "note warnish",
+    "data-hwl": x.st
+  }, full && React.createElement("div", {
+    className: "docs-h"
+  }, React.createElement("b", null, "হার্ডওয়্যার অ্যাপে হাজিরা পাঠানো")), React.createElement("div", {
+    className: full ? "muted sm" : ""
+  }, say, x.err && !hwlPerm(x.err) ? React.createElement("div", {
+    className: "bad-t"
+  }, x.err) : null), (bad || full && x.st === "ok") && React.createElement("button", {
+    className: "btn sm" + (bad ? " primary" : ""),
+    style: { marginTop: 8 },
+    "data-hwl-login": true,
+    onClick: hwlLogin
+  }, bad ? "হার্ডওয়্যারে লগইন" : "অন্য Gmail"));
+}
 const TABS = [["day", "দৈনিক", "sun"], ["week", "সাপ্তাহিক", "grid"], ["dept", "বিভাগ", "dept"], ["stats", "বিশ্লেষণ", "chart"], ["workers", "কর্মী", "users"]];
 const TITLES = {
   day: "দৈনিক হাজিরা",
@@ -15578,9 +15773,13 @@ function Main({
     };
   }, [job]);
   const today = RH.today();
-  const ctx = useMemo(() => st.workers ? RH.makeCtx({
-    workers: st.workers,
-    days: st.days,
+  // v3.77: ফার্নিচার আর হার্ডওয়্যার আলাদা প্রসঙ্গ — একের হিসাব অন্যটায় মেশে না
+  const split = useMemo(() => RH.splitHw(st.workers), [st.workers]);
+  const fdays = useMemo(() => split.n ? RH.pickDays(st.days, p => !split.hw[p] || !!split.f[p]) : st.days, [st.days, split]);
+  const hdays = useMemo(() => split.n ? RH.pickDays(st.days, p => !!split.hw[p]) : null, [st.days, split]);
+  const fctx = useMemo(() => st.workers ? Object.assign(RH.makeCtx({
+    workers: split.f,
+    days: fdays,
     adv: st.adv,
     pay: st.pay,
     loans: st.loans,
@@ -15588,14 +15787,48 @@ function Main({
     s: st.settings,
     today,
     nowMin: RH.nowMin()
-  }) : null, [st.workers, st.days, st.adv, st.pay, st.loans, st.warns, st.settings, today, tick]);
+  }), { all: st.workers }) : null, [st.workers, split, fdays, st.adv, st.pay, st.loans, st.warns, st.settings, today, tick]);
+  const hctx = useMemo(() => st.workers && split.n ? Object.assign(RH.makeCtx({
+    workers: split.hw, days: hdays, s: RH.hwSettings(st.settings, split.hw), today, nowMin: RH.nowMin()
+  }), { all: st.workers }) : null, [st.workers, split, hdays, st.settings, today, tick]);
+  const hwTab = !!hctx && dept === RH.HW && (nav.tab === "day" || nav.tab === "week");
+  const wctx = useMemo(() => hctx && nav.tab === "workers" ? RH.makeCtx({
+    workers: st.workers, days: st.days, adv: st.adv, pay: st.pay, loans: st.loans, warns: st.warns, s: st.settings, today, nowMin: RH.nowMin()
+  }) : null, [hctx, nav.tab, st.adv, st.pay, st.loans, st.warns]);
+  const ctx = fctx;
+  // হাজিরা → হার্ডওয়্যার অ্যাপ (hz/workers, hz/<মাস>): বদল হলে সাথে সাথে, নইলে আধা ঘণ্টায় একবার সময়টা হালনাগাদ
+  const hwl = useHwl(!!hctx);
+  const hwSent = useRef({});
+  useEffect(() => {
+    if (!hctx || hwl.st !== "ok" || !st.daysReady || st.daysCache || st.offline) return undefined;
+    const t = setTimeout(async () => {
+      if (navigator.onLine === false) return;
+      const cur = today.slice(0, 7), prev = RH.addDays(cur + "-01", -1).slice(0, 7);
+      const jobs = [cur, prev].filter(m => st.loadedFrom <= m + "-01").map(m => [m, { d: RH.hwMonth(hctx, m) }]).concat([["workers", { list: RH.hwList(hctx) }]]);
+      try {
+        const f = hwlApp().firestore();
+        for (const [id, v] of jobs) {
+          const sig = hwl.who + JSON.stringify(v), old = hwSent.current[id];
+          if (old && old.sig === sig && (id !== "workers" || Date.now() - old.t < 30 * 60000)) continue;
+          const n = Date.now();
+          await f.collection("hz").doc(id).set(Object.assign({ id, at: n, updatedAt: n, by: hwl.who, v: APP_VERSION, _ts: firebase.firestore.FieldValue.serverTimestamp() }, v));
+          hwSent.current[id] = { sig, t: n };
+          HWL.at = n;
+        }
+        if (HWL.err) hwlSet({ err: "" });
+      } catch (e) {
+        hwlSet({ err: String(e && (e.code || e.message) || e) });
+      }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [hctx, hwl.st, hwl.who, st.daysReady, st.daysCache, st.offline, st.loadedFrom]);
   const hrDays = Math.max(1, Math.round(+st.settings.hrDays || 60));
   useEffect(() => {
     st.need(RH.addDays(RH.today(), -hrDays));
   }, [hrDays]);
   useEffect(() => {
     if (!ctx || dept === "all") return;
-    const any = Object.keys(ctx.workers).some(p => RH.inPay(ctx.workers[p]) && RH.deptMatch(ctx.workers[p], dept));
+    const any = Object.keys(st.workers).some(p => RH.inPay(st.workers[p]) && RH.deptMatch(st.workers[p], dept));
     if (!any) setDept("all");
   }, [ctx, dept]);
   const close = useCallback(() => history.back(), []);
@@ -16141,8 +16374,11 @@ function Main({
   const vault = useVault(st.vaultMeta, act.saveVaultMeta);
   const loading = !ctx || !st.daysReady;
   const sh = nav.sheet;
+  const pinHw = p => !!hctx && !!hctx.workers[p];
+  const sctx = sh && (sh.pin != null && sh.pin !== "" ? pinHw(sh.pin) : (sh.pins || []).length ? sh.pins.every(pinHw) : (sh.t === "idcard" || sh.t === "review") && hwTab) ? hctx : fctx;
+  const pctx = hwTab ? hctx : nav.tab === "workers" && wctx ? wctx : fctx;
   const props = {
-    ctx,
+    ctx: pctx,
     st,
     db,
     vault,
@@ -16151,11 +16387,12 @@ function Main({
     go,
     close,
     printJob: setJob,
-    dept,
+    dept: dept === RH.HW && !hwTab ? "all" : dept,
     setDept
   };
+  const sprops = Object.assign({}, props, { ctx: sctx });
   // v3.76: ভাসমান "অগ্রিম" বাটন — শুধু দৈনিক ও সাপ্তাহিক পাতায়
-  const fab = !loading && (nav.tab === "day" || nav.tab === "week");
+  const fab = !loading && !hwTab && (nav.tab === "day" || nav.tab === "week");
   return React.createElement("div", {
     className: "app" + (job ? " printing" : "") + (fab ? " has-fab" : "")
   }, React.createElement("svg", {
@@ -16254,59 +16491,59 @@ function Main({
     s: 22
   }), React.createElement("span", null, "অগ্রিম")), !loading && sh && sh.t === "day" && React.createElement(DaySheet, _extends({
     key: "d" + sh.pin + sh.date
-  }, props, {
+  }, sprops, {
     pin: sh.pin,
     date: sh.date
   })), !loading && sh && sh.t === "week" && React.createElement(WeekSheet, _extends({
     key: "w" + sh.pin + sh.weekId
-  }, props, {
+  }, sprops, {
     pin: sh.pin,
     weekId: sh.weekId
   })), !loading && sh && sh.t === "payall" && React.createElement(PayAllSheet, _extends({
     key: "pa" + sh.weekId
-  }, props, {
+  }, sprops, {
     weekId: sh.weekId
   })), !loading && sh && sh.t === "adv" && React.createElement(AdvSheet, _extends({
     key: "a" + (sh.pin || "") + (sh.weekId || "")
-  }, props, {
+  }, sprops, {
     weekId: sh.weekId,
     pin: sh.pin
   })), !loading && sh && sh.t === "advplan" && React.createElement(AdvPlanSheet, _extends({
     key: "ap" + sh.id
-  }, props, {
+  }, sprops, {
     id: sh.id
   })), !loading && sh && sh.t === "advcut" && React.createElement(AdvCutSheet, _extends({
     key: "ac" + sh.id + sh.wk
-  }, props, {
+  }, sprops, {
     id: sh.id,
     wk: sh.wk
   })), !loading && sh && sh.t === "pay" && React.createElement(PaySheet, _extends({
     key: "py" + sh.pin + sh.weekId
-  }, props, {
+  }, sprops, {
     pin: sh.pin,
     weekId: sh.weekId
   })), !loading && sh && sh.t === "due" && React.createElement(DueSheet, _extends({
     key: "du" + sh.pin
-  }, props, {
+  }, sprops, {
     pin: sh.pin
   })), !loading && sh && sh.t === "profile" && React.createElement(ProfileSheet, _extends({
     key: "p" + sh.pin
-  }, props, {
+  }, sprops, {
     pin: sh.pin
   })), !loading && sh && sh.t === "edit" && React.createElement(EditSheet, _extends({
     key: "e" + sh.pin
-  }, props, {
+  }, sprops, {
     pin: sh.pin
-  })), !loading && sh && sh.t === "review" && React.createElement(ReviewSheet, _extends({}, props, {
+  })), !loading && sh && sh.t === "review" && React.createElement(ReviewSheet, _extends({}, sprops, {
     weekId: sh.weekId,
     dept: sh.dept
   })), !loading && sh && sh.t === "idcard" && React.createElement(IdCardSheet, _extends({
     key: "i" + (sh.pins || []).join(",")
-  }, props, {
+  }, sprops, {
     pins: sh.pins
   })), !loading && sh && sh.t === "warn" && React.createElement(WarnSheet, _extends({
     key: "wn" + sh.pin + sh.weekId
-  }, props, {
+  }, sprops, {
     pin: sh.pin,
     weekId: sh.weekId
   })), exitAsk && React.createElement("div", {
@@ -16333,7 +16570,7 @@ function Main({
     role: "status"
   }, toast.msg), React.createElement(PrintArea, {
     job: job,
-    ctx: ctx
+    ctx: job && (job.pin != null ? pinHw(job.pin) : (job.pins || []).length ? job.pins.every(pinHw) : hwTab) ? hctx : fctx
   }));
 }
 /* v3.49: Google লগইন — ডেটাবেস এখন শুধু অনুমতি পাওয়া ইমেইলের জন্য খোলা (Firebase Rules)।
