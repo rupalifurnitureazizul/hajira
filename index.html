@@ -948,6 +948,7 @@ button.dh-now.cnt.on{border-color:var(--ok);background:var(--ok-soft)}
 .op-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .op-row select,.owner-set select{flex:1 1 180px;min-width:0;width:100%;padding:9px 10px;border:1px solid #ddd3c6;border-radius:10px;background:#fff;font-size:15.5px;min-height:46px}
 .owner-set .field{margin-bottom:0}
+.owner-set .field select{flex:none}
 .dg-h{flex-wrap:wrap;row-gap:0}
 .dg-h .dg-t{flex:0 1 auto}
 .dr-st.fix{color:#3f6290}
@@ -1716,9 +1717,10 @@ var RH = (function () {
   // v3.67: ধার আলাদা খাতায় — loanFrom = যে সপ্তাহ থেকে; loanConv = {আইডি: যে সপ্তাহ থেকে পুরনো কিস্তি/বকেয়া আদায় আর বেতনে কাটা হয় না}
   DEFAULTS.loanFrom = "";
   DEFAULTS.loanConv = null;
+  DEFAULTS.hwRules = null;   // v3.78: হার্ডওয়্যার দোকানের পুরো/অর্ধেক দিনের ঘণ্টা — [{from, fullH, halfH}], তারিখের ক্রমে
   var DEPTS = ["ছুতার", "নকশা", "বার্নিশ", "পরিবহন", "অন্যান্য", "হার্ডওয়্যার"];
   /* v3.77: হার্ডওয়্যার দোকানের কর্মী — একই মেশিনে পাঞ্চ, কিন্তু হিসাব পুরো আলাদা:
-     নিজের আসা-যাওয়ার সময়, ৩/৪ সময় = পুরো দিন, ৩ ঘণ্টা = অর্ধেক, ওভারটাইম নেই, মজুরি এখানে নেই (হার্ডওয়্যার অ্যাপে)।
+     নিজের আসা-যাওয়ার সময়, ৩/৪ সময় = পুরো দিন, ৩ ঘণ্টা = অর্ধেক (v3.78: মালিক সেটিংসে বদলালে সেই তারিখ থেকে তাঁর লেখা ঘণ্টা), ওভারটাইম নেই, মজুরি এখানে নেই (হার্ডওয়্যার অ্যাপে)।
      আলাদা ctx-এ (s.hw) চলে, তাই ফার্নিচারের বেতন, গড়, ছুটি ধরা — কিছুতে মেশে না। */
   var HW = "হার্ডওয়্যার", HW_RULE = { start: "09:30", end: "20:30" };
   function isHw(w) { return !!w && w.dept === HW; }
@@ -1789,13 +1791,20 @@ var RH = (function () {
     if (doc) for (k in DEFAULTS) if (doc[k] !== undefined && doc[k] !== null && doc[k] !== "") s[k] = doc[k];
     return s;
   }
-  function rulesFor(worker, s) {
+  function hwRules(s) {
+    return (Array.isArray(s && s.hwRules) ? s.hwRules : []).filter(function (x) { return x && x.from && +x.fullH > 0 && +x.halfH > 0; }).map(function (x) { return { from: String(x.from), fullH: +x.fullH, halfH: +x.halfH }; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+  }
+  /* d তারিখে দোকানের কোন নিয়ম: মালিকের লেখা, নইলে শুরুর নিয়ম (সময়ের ৩/৪, ৩ ঘণ্টা) */
+  function hwRule(s, d) {
+    var hit = null; hwRules(s).forEach(function (x) { if (!d || x.from <= d) hit = x; });
+    return hit || { from: "", fullH: 0, halfH: 3 };
+  }
+  function rulesFor(worker, s, d) {
     var r = worker && worker.rules || {};
-    if (isHw(worker)) return {
-      start: r.start || HW_RULE.start, end: r.end || HW_RULE.end, breakStart: s.breakStart,
-      breakMin: r.breakMin != null && r.breakMin !== "" ? +r.breakMin : 60,
-      fullHours: null, ot: false, halfMinHours: 3, fullRatio: 0.75, otStepHours: 3, graceMin: +s.graceMin || 0, single: "full"
-    };
+    if (isHw(worker)) { var hr = hwRule(s, d || today()), st = r.start || HW_RULE.start, en = r.end || HW_RULE.end, bm = r.breakMin != null && r.breakMin !== "" ? +r.breakMin : 60, tot = Math.max(60, toMin(en) - toMin(st) - bm); return {
+      start: st, end: en, breakStart: s.breakStart, breakMin: bm,
+      fullHours: null, ot: false, halfMinHours: Math.min(hr.halfH, tot / 60), fullRatio: hr.fullH ? Math.min(1, hr.fullH * 60 / tot) : 0.75, otStepHours: 3, graceMin: +s.graceMin || 0, single: "full"
+    }; }
     return {
       start: r.start || s.start,
       breakStart: s.breakStart,
@@ -2028,7 +2037,7 @@ var RH = (function () {
   function computeDay(dateStr, punches, fix, worker, s, opt) {
     opt = opt || {};
     s = s || DEFAULTS;
-    var r = rulesFor(worker, s);
+    var r = rulesFor(worker, s, dateStr);
     fix = fix || {};
     var ev = parsePunches(punches);
     // মালিকের বসানো পাঞ্চ (বাদ পড়া পাঞ্চের উত্তর): {t: "08:59", s: "out"}
@@ -3521,7 +3530,7 @@ var RH = (function () {
     warnsOf: warnsOf, shortRate: shortRate, warnEffect: warnEffect, warnList: warnList, peerOut: peerOut, median: median,
     ymd: ymd, parseYmd: parseYmd, addDays: addDays, weekday: weekday, daysBetween: daysBetween,
     today: today, nowMin: nowMin, toMin: toMin, hhmm: hhmm, uniqTimes: uniqTimes,
-    HW: HW, HW_RULE: HW_RULE, isHw: isHw, splitHw: splitHw, pickDays: pickDays, hwSettings: hwSettings, hwFrom: hwFrom, hwList: hwList, hwMonth: hwMonth
+    HW: HW, HW_RULE: HW_RULE, isHw: isHw, splitHw: splitHw, pickDays: pickDays, hwSettings: hwSettings, hwRules: hwRules, hwRule: hwRule, hwFrom: hwFrom, hwList: hwList, hwMonth: hwMonth
   };
 })();
 if (typeof module !== "undefined") module.exports = RH;
@@ -3537,7 +3546,7 @@ const {
   useCallback,
   Fragment
 } = React;
-const APP_VERSION = "3.77";
+const APP_VERSION = "3.78";
 // v3.62: App Check (reCAPTCHA v3) — OMS-এর একই চাবি; চাবি না থাকলে কিছুই চালু হয় না (আগের মতো)। লাইব্রেরি Google-এর সাইট থেকে আসে
 // (অনলাইনে); দেরিতে চালু হলেও Firebase পরের অনুরোধগুলোতে টোকেন দেয়, তাই অফলাইনে খুললেও নেট এলে ঠিক হয়ে যায়।
 // চাবি এখানে বসবে; তার আগে পরীক্ষা: OMS-এর সিস্টেম ট্যাবের 🛡️ কার্ডে এই ফোনে চাবি দিলে (একই সাইট) এখানেও চালু।
@@ -10500,6 +10509,79 @@ function WorkersScreen({
     className: "card list"
   }, l.map(x => row(x, false, kind))))), q && list.length === 0 && React.createElement(Empty, null, "\"", q, "\" \u09A8\u09BE\u09AE\u09C7 \u0995\u09BE\u0989\u0995\u09C7 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF\u0964"), all.length === 0 && React.createElement(Empty, null, "\u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u0995\u09B0\u09CD\u09AE\u09C0 \u0986\u09B8\u09C7\u09A8\u09BF\u0964 \u09AA\u09BF\u09B8\u09BF\u09B0 \u09AC\u09CD\u09B0\u09BF\u099C \u099A\u09BE\u09B2\u09C1 \u09A5\u09BE\u0995\u09B2\u09C7 \u09A1\u09BF\u09AD\u09BE\u0987\u09B8 \u09A5\u09C7\u0995\u09C7 \u09A8\u09BF\u099C\u09C7 \u09A5\u09C7\u0995\u09C7 \u0986\u09B8\u09AC\u09C7\u0964"));
 }
+const dFull = d => bn(+d.slice(8)) + " " + MONTHS[+d.slice(5, 7) - 1] + " " + bn(d.slice(0, 4));
+/* v3.78: হার্ডওয়্যার দোকানের পুরো ও অর্ধেক দিন — মালিক নিজে বদলান; নতুন নিয়ম বাছা তারিখ থেকে, আগের দিন আগের নিয়মেই */
+function HwRuleCard({ ctx, act }) {
+  const s = ctx.s, today = ctx.today, list = RH.hwRules(s), cur = RH.hwRule(s, today), n = Object.keys(ctx.all || ctx.workers || {}).filter(p => RH.isHw((ctx.all || ctx.workers)[p])).length;
+  const [full, setFull] = useState(String(cur.fullH || 7.5)), [half, setHalf] = useState(String(cur.halfH)), [from, setFrom] = useState(today);
+  useEffect(() => {
+    setFull(String(cur.fullH || 7.5));
+    setHalf(String(cur.halfH));
+  }, [JSON.stringify(list)]);
+  const F = +toAscii(full), H = +toAscii(half), min = RH.addDays(today.slice(0, 7) + "-01", -1).slice(0, 7) + "-01";
+  const err = !(F > 0) || !(H > 0) ? "দুটো ঘরেই ঘণ্টা লিখুন" : F <= H ? "পুরো দিনের ঘণ্টা অর্ধেকের চেয়ে বেশি হতে হবে" : F > 14 ? "পুরো দিন ১৪ ঘণ্টার বেশি হয় না" : "";
+  const same = !err && cur.fullH === F && cur.halfH === H;
+  const save = () => {
+    if (err || !from) return;
+    act.saveSettings({ hwRules: list.filter(r => r.from < from).concat([{ from, fullH: F, halfH: H }]) }, "দোকানের নতুন নিয়ম " + dFull(from) + " থেকে");
+  };
+  const hh = v => bn(String(v)) + " ঘণ্টা";
+  return React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "sec-title"
+  }, "হার্ডওয়্যার দোকানের নিয়ম"), React.createElement("div", {
+    className: "card pad",
+    "data-hw-rule-card": n
+  }, React.createElement("div", {
+    className: "grid2"
+  }, React.createElement(Field, {
+    label: "পুরো দিন হতে কত ঘণ্টা কাজ"
+  }, React.createElement("input", {
+    type: "text",
+    inputMode: "decimal",
+    value: full,
+    "data-hwr": "full",
+    onChange: e => setFull(e.target.value)
+  })), React.createElement(Field, {
+    label: "অর্ধেক দিন হতে কত ঘণ্টা"
+  }, React.createElement("input", {
+    type: "text",
+    inputMode: "decimal",
+    value: half,
+    "data-hwr": "half",
+    onChange: e => setHalf(e.target.value)
+  })), React.createElement(Field, {
+    label: "কোন তারিখ থেকে"
+  }, React.createElement("input", {
+    type: "date",
+    value: from,
+    min: min,
+    "data-hwr": "from",
+    onChange: e => e.target.value && setFrom(e.target.value)
+  }))), React.createElement("div", {
+    className: "rules-sum",
+    "data-hwr-sum": true
+  }, err ? React.createElement("span", {
+    className: "bad-t"
+  }, err) : React.createElement(React.Fragment, null, React.createElement("b", null, hh(F)), " বা বেশি কাজ করলে পুরো দিন, ", React.createElement("b", null, hh(H)), " থেকে তার কম হলে অর্ধেক, ", hh(H), "-এর কম হলে অনুপস্থিত। দুপুরের বিরতি কাজের ঘণ্টায় ধরা হয় না। যাঁর দোকানের সময়ই এর চেয়ে কম, তিনি পুরো সময় থাকলেই পুরো দিন।")), React.createElement("div", {
+    className: "muted sm",
+    style: { margin: "7px 0 10px" }
+  }, cur.fullH ? "এখন চলছে: পুরো দিন " + hh(cur.fullH) + ", অর্ধেক " + hh(cur.halfH) + "।" : "এখন চলছে: দোকানের সময়ের চার ভাগের তিন ভাগ কাজ করলে পুরো দিন, ৩ ঘণ্টায় অর্ধেক।", " আগের দিনগুলো আগের নিয়মেই থাকে। এই নিয়ম দোকানের সব কর্মীর জন্য এক, ফার্নিচারে লাগে না।"), list.length > 0 && React.createElement("div", {
+    className: "muted sm",
+    "data-hwr-list": list.length,
+    style: { marginBottom: 10 }
+  }, list.map(r => React.createElement("div", { key: r.from }, dFull(r.from) + " থেকে: পুরো " + hh(r.fullH) + ", অর্ধেক " + hh(r.halfH))), React.createElement("button", {
+    type: "button",
+    className: "btn sm ghost",
+    style: { marginTop: 6 },
+    "data-hwr-undo": true,
+    onClick: () => confirm("শেষ বদলটা মুছবেন? " + dFull(list[list.length - 1].from) + " থেকে আগের নিয়ম আবার চলবে।") && act.saveSettings({ hwRules: list.slice(0, -1) }, "শেষ বদলটা মুছল")
+  }, "শেষ বদলটা মুছুন")), React.createElement("button", {
+    className: "btn primary",
+    disabled: !!err || same,
+    "data-hwr-save": true,
+    onClick: save
+  }, same ? "এই নিয়মই চলছে" : "নিয়ম সংরক্ষণ")));
+}
 function SettingsScreen({
   ctx,
   st,
@@ -10607,7 +10689,10 @@ function SettingsScreen({
     value: p
   }, RH.workerName(W[p], p), " (আইডি ", bn(p), ")")))), ctx.owners.length > 1 && React.createElement("div", {
     className: "muted sm"
-  }, "মালিক হিসেবে আছেন: ", ctx.owners.map(p => RH.workerName(W[p], p)).join(", "))), React.createElement("div", {
+  }, "মালিক হিসেবে আছেন: ", ctx.owners.map(p => RH.workerName(W[p], p)).join(", "))), React.createElement(HwRuleCard, {
+    ctx,
+    act
+  }), React.createElement("div", {
     className: "sec-title"
   }, "\u09B9\u09BE\u099C\u09BF\u09B0\u09BE\u09B0 \u09A8\u09BF\u09AF\u09BC\u09AE"), React.createElement("div", {
     className: "card pad"
@@ -13352,7 +13437,7 @@ function EditSheet({
     onChange: e => e.target.value && setHFrom(e.target.value)
   }))), React.createElement("div", {
     className: "muted sm"
-  }, "পুরো দিন = " + dur(Math.max(0, RH.toMin(hEnd) - RH.toMin(hStart) - (+hBrk || 0)) * 0.75) + " বা বেশি কাজ; ৩ ঘণ্টা বা বেশি = অর্ধেক; তার কম = অনুপস্থিত। শুক্রবার ছুটি, সেদিন এলে বাড়তি। বেতন, অগ্রিম ও ধার হার্ডওয়্যার অ্যাপে।")), !hw && !owner && React.createElement(Field, {
+  }, ((x) => "পুরো দিন = " + dur(Math.max(60, RH.toMin(hEnd) - RH.toMin(hStart) - (+hBrk || 0)) * x.fullRatio) + " বা বেশি কাজ; " + dur(x.halfMinHours * 60) + " বা বেশি = অর্ধেক; তার কম = অনুপস্থিত। এই নিয়ম সেটিংস → “হার্ডওয়্যার দোকানের নিয়ম”-এ বদলানো যায়।")(RH.rulesFor({ dept: RH.HW, rules: { start: hStart, end: hEnd, breakMin: hBrk } }, ctx.s)) + " শুক্রবার ছুটি, সেদিন এলে বাড়তি। বেতন, অগ্রিম ও ধার হার্ডওয়্যার অ্যাপে।")), !hw && !owner && React.createElement(Field, {
     label: "\u09AA\u09A6"
   }, React.createElement("div", {
     className: "pick",
